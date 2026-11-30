@@ -134,6 +134,14 @@ class Settings(BaseSettings):
     # Empty = nobody. Materiale uploads are open to any linked 42 Roma student.
     github_special_users: str = Field(default="", alias="GITHUB_SPECIAL_USERS")
 
+    # Largest file (MiB) accepted by Materiale/Archivio uploads. Capped because
+    # each upload is held in memory (base64 plus decoded bytes).
+    max_upload_mb: int = Field(default=5, ge=1, le=50, alias="MAX_UPLOAD_MB")
+
+    @property
+    def max_upload_bytes(self) -> int:
+        return self.max_upload_mb * 1024 * 1024
+
     @property
     def special_users(self) -> set[str]:
         return {x.strip().lower() for x in self.github_special_users.split(",") if x.strip()}

@@ -22,6 +22,7 @@ os.environ["GITHUB_REPO"] = ""
 os.environ["GITHUB_OAUTH_CLIENT_ID"] = ""
 os.environ["GITHUB_OAUTH_SECRET"] = ""
 os.environ["GITHUB_WRITE_TOKEN"] = ""
+os.environ["MAX_UPLOAD_MB"] = "5"
 
 from httpx import ASGITransport, AsyncClient  # noqa: E402
 from sqlalchemy.ext.asyncio import create_async_engine  # noqa: E402

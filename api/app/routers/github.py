@@ -32,7 +32,6 @@ router = APIRouter(prefix="/github", tags=["github"])
 
 _AUTHORIZE_URL = "https://github.com/login/oauth/authorize"
 _STATE_COOKIE = "github_state"
-_MAX_CONTENT_BYTES = 5 * 1024 * 1024  # 5 MiB
 
 
 @router.get("/status", response_model=GithubStatus)
@@ -45,6 +44,7 @@ async def status_(settings: SettingsDep, user: CurrentUser) -> GithubStatus:
         username=user.github_username,
         can_archive=special,
         can_delete=special,
+        max_upload_mb=settings.max_upload_mb,
     )
 
 
@@ -157,8 +157,10 @@ async def contribute(
     else:
         raw = data.content.encode("utf-8")
         content_b64 = base64.b64encode(raw).decode("ascii")
-    if not data.create_folder and len(raw) > _MAX_CONTENT_BYTES:
-        raise HTTPException(status_code=413, detail="File troppo grande (max 5 MiB).")
+    if not data.create_folder and len(raw) > settings.max_upload_bytes:
+        raise HTTPException(
+            status_code=413, detail=f"File troppo grande (max {settings.max_upload_mb} MiB)."
+        )
     if not data.create_folder:
         # Safety checks before anything is committed: name, extension, real content.
         try:

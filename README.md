@@ -82,6 +82,7 @@ The API runs on <http://localhost:9000>. Interactive docs are at `/docs`
 | `GITHUB_REPO`, `GITHUB_BRANCH` | Repository and branch holding Materiale and Archivio |
 | `GITHUB_WRITE_TOKEN` | Server token that reads and commits to the private repository |
 | `GITHUB_SPECIAL_USERS` | Comma-separated 42 logins allowed to upload to Archivio and delete files |
+| `MAX_UPLOAD_MB` | Largest file accepted by Materiale and Archivio uploads, in MiB (`1`-`50`, default `5`) |
 
 > Do not add `?pgbouncer=true` to the database URL. The app detects the Supabase
 > pooler by itself.

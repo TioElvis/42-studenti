@@ -44,6 +44,15 @@ from .services.exceptions import (
 logger = logging.getLogger("app")
 
 MAX_BODY_BYTES = 1 * 1024 * 1024  # 1 MiB
+_UPLOAD_PATH = "/github/contribute"
+
+
+def _max_body_bytes(path: str, settings: Settings) -> int:
+    """Body cap for a request; only the upload route may exceed the default."""
+    if path != _UPLOAD_PATH:
+        return MAX_BODY_BYTES
+    # Twice the file limit leaves room for base64 / JSON escaping of the file.
+    return max(MAX_BODY_BYTES, 2 * settings.max_upload_bytes + 64 * 1024)
 
 
 def _validate_production_secrets(settings: Settings) -> None:
@@ -100,7 +109,7 @@ def create_app() -> FastAPI:
         content_length = request.headers.get("content-length")
         if content_length is not None:
             try:
-                if int(content_length) > MAX_BODY_BYTES:
+                if int(content_length) > _max_body_bytes(request.url.path, settings):
                     return JSONResponse(
                         status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
                         content={"detail": "Richiesta troppo grande."},

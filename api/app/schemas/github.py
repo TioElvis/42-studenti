@@ -14,6 +14,7 @@ class GithubStatus(BaseModel):
     username: str | None = None
     can_archive: bool = False  # special user: may upload to the archive section
     can_delete: bool = False  # special user: may delete files/folders
+    max_upload_mb: int  # largest file accepted by an upload (MiB)
 
 
 class ContributeIn(BaseModel):
@@ -21,7 +22,7 @@ class ContributeIn(BaseModel):
     # Nested relative path, e.g. "exam02/ex03/notes.md". With ``create_folder`` it
     # is the folder to create instead (e.g. "exam02/ex03") and ``content`` is ignored.
     path: str = Field(min_length=1, max_length=512)
-    content: str = Field(default="", max_length=8_000_000)
+    content: str = ""  # size is capped by the router (MAX_UPLOAD_MB)
     encoding: Literal["utf-8", "base64"] = "utf-8"
     message: str | None = Field(default=None, max_length=200)
     create_folder: bool = False

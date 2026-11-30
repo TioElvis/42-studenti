@@ -53,7 +53,7 @@ _MIME: dict[str, str] = {
 }
 
 _MAX_TEXT_BYTES = 512 * 1024  # 512 KiB cap on an inline text document
-_MAX_FILE_BYTES = 25 * 1024 * 1024  # 25 MiB cap on a streamed file
+_MAX_FILE_BYTES = 25 * 1024 * 1024  # 25 MiB minimum cap on a streamed file
 
 
 def _mime_for(suffix: str) -> str:
@@ -279,7 +279,8 @@ async def _gh_text(settings: Settings, section: str, rel: str) -> ContentFile:
 async def _gh_file(settings: Settings, section: str, rel: str) -> FilePayload:
     safe = _safe_rel(rel)
     data = await _gh_fetch_raw(settings, section, safe)
-    if len(data) > _MAX_FILE_BYTES:
+    # Anything that can be uploaded must also be downloadable.
+    if len(data) > max(_MAX_FILE_BYTES, getattr(settings, "max_upload_bytes", 0)):
         raise NotFoundError("File too large")
     name = safe.rsplit("/", 1)[-1]
     return FilePayload(name=name, media_type=_mime_for(_suffix_of(name)), data=data)

@@ -227,6 +227,45 @@ async def test_contribute_endpoint_creates_folder_with_gitkeep(client):
     assert json.loads(req.content)["content"] == ""
 
 
+# --- upload size limit (MAX_UPLOAD_MB) ----------------------------------------
+
+
+def _upload_body(size: int) -> dict[str, str]:
+    return {"section": "material", "path": "big.txt", "content": "a" * size}
+
+
+async def test_contribute_accepts_file_above_default_body_cap(client):
+    _server_app_settings(client)
+    with respx.mock(assert_all_called=False) as m:
+        m.get(url__startswith=_CONTENTS).mock(return_value=R(404, json={}))
+        m.put(url__startswith=_CONTENTS).mock(return_value=_put_ok())
+        r = await client.post("/github/contribute", json=_upload_body(2 * 1024 * 1024))
+    assert r.status_code == 200
+
+
+async def test_contribute_rejects_file_over_configured_limit(client):
+    from app.config import Settings, get_settings
+
+    s = Settings(GITHUB_REPO="TioElvis/42-studenti", GITHUB_WRITE_TOKEN="t", MAX_UPLOAD_MB=1)
+    client._transport.app.dependency_overrides[get_settings] = lambda: s
+    r = await client.post("/github/contribute", json=_upload_body(1024 * 1024 + 1))
+    assert r.status_code == 413 and "max 1 MiB" in r.json()["detail"]
+    assert (await client.get("/github/status")).json()["max_upload_mb"] == 1
+
+
+async def test_other_routes_keep_default_body_cap(client):
+    r = await client.post("/posts", json={"content": "a" * (1024 * 1024 + 1)})
+    assert r.status_code == 413
+
+
+@pytest.mark.parametrize("value", [0, 51])
+def test_max_upload_mb_out_of_range_is_rejected(value):
+    from app.config import Settings
+
+    with pytest.raises(ValueError):
+        Settings(MAX_UPLOAD_MB=value)
+
+
 # --- POST /github/delete -------------------------------------------------------
 
 _API = "https://api.github.com/repos/TioElvis/42-studenti"
