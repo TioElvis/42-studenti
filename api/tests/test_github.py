@@ -280,18 +280,11 @@ def _special_app_settings(client, users="alice"):
     client._transport.app.dependency_overrides[get_settings] = lambda: s
 
 
-async def test_status_exposes_can_delete(client):
-    _special_app_settings(client, users="alice")
-    assert (await client.get("/github/status")).json()["can_delete"] is True
-    _special_app_settings(client, users="bob")
-    assert (await client.get("/github/status")).json()["can_delete"] is False
-
-
-async def test_delete_forbidden_for_non_special_user(client):
+async def test_archive_delete_forbidden_for_non_special_user(client):
     _special_app_settings(client, users="bob")
     with respx.mock(assert_all_called=False) as m:
         any_call = m.route().mock(return_value=R(500))
-        r = await client.post("/github/delete", json={"section": "material", "path": "a.md"})
+        r = await client.post("/github/delete", json={"section": "archive", "path": "a.md"})
     assert r.status_code == 403 and not any_call.called  # GitHub never touched
 
 
@@ -324,10 +317,10 @@ async def test_delete_missing_file_404_and_bad_path_400(client):
     _special_app_settings(client)
     with respx.mock(assert_all_called=False) as m:
         m.get(url__startswith=f"{_API}/contents/").mock(return_value=R(404, json={}))
-        r = await client.post("/github/delete", json={"section": "material", "path": "nope.md"})
+        r = await client.post("/github/delete", json={"section": "archive", "path": "nope.md"})
         assert r.status_code == 404
     for bad in ["../x.md", "a\\b", "/a", "a/", "a//b"]:
-        r = await client.post("/github/delete", json={"section": "material", "path": bad})
+        r = await client.post("/github/delete", json={"section": "archive", "path": bad})
         assert r.status_code == 400
 
 
@@ -335,10 +328,10 @@ async def test_delete_folder_is_one_commit_via_tree(client):
     _special_app_settings(client)
     tree = {
         "tree": [
-            {"path": "assets/material/exam02/a.md", "type": "blob"},
-            {"path": "assets/material/exam02/ex03/.gitkeep", "type": "blob"},
-            {"path": "assets/material/exam02x/keep.md", "type": "blob"},  # sibling prefix
-            {"path": "assets/material/other.md", "type": "blob"},
+            {"path": "assets/archive/exam02/a.md", "type": "blob"},
+            {"path": "assets/archive/exam02/ex03/.gitkeep", "type": "blob"},
+            {"path": "assets/archive/exam02x/keep.md", "type": "blob"},  # sibling prefix
+            {"path": "assets/archive/other.md", "type": "blob"},
         ]
     }
     with respx.mock(assert_all_called=False) as m:
@@ -351,13 +344,13 @@ async def test_delete_folder_is_one_commit_via_tree(client):
         )
         ref = m.patch(f"{_API}/git/refs/heads/main").mock(return_value=R(200, json={}))
         r = await client.post(
-            "/github/delete", json={"section": "material", "path": "exam02", "folder": True}
+            "/github/delete", json={"section": "archive", "path": "exam02", "folder": True}
         )
     assert r.status_code == 200 and r.json()["url"].endswith("/commit/c2")
     entries = json.loads(nt.calls.last.request.content)["tree"]
     assert {e["path"] for e in entries} == {
-        "assets/material/exam02/a.md",
-        "assets/material/exam02/ex03/.gitkeep",
+        "assets/archive/exam02/a.md",
+        "assets/archive/exam02/ex03/.gitkeep",
     }  # exam02x/ and other.md untouched
     assert all(e["sha"] is None for e in entries)
     assert json.loads(nc.calls.last.request.content)["parents"] == ["h1"]
@@ -371,6 +364,104 @@ async def test_delete_empty_folder_404(client):
         m.get(f"{_API}/git/commits/h1").mock(return_value=R(200, json={"tree": {"sha": "t1"}}))
         m.get(url__startswith=f"{_API}/git/trees/t1").mock(return_value=R(200, json={"tree": []}))
         r = await client.post(
-            "/github/delete", json={"section": "material", "path": "ghost", "folder": True}
+            "/github/delete", json={"section": "archive", "path": "ghost", "folder": True}
         )
     assert r.status_code == 404
+
+
+# --- Materiale: only the uploader may replace or delete -----------------------
+
+
+async def _upload(client, path: str):
+    """Add a new Materiale file as the current user."""
+    with respx.mock(assert_all_called=False) as m:
+        m.get(url__startswith=_CONTENTS).mock(return_value=R(404, json={}))
+        m.put(url__startswith=_CONTENTS).mock(return_value=_put_ok())
+        r = await client.post(
+            "/github/contribute", json={"section": "material", "path": path, "content": "x"}
+        )
+    assert r.status_code == 200
+
+
+async def test_uploader_deletes_own_file_without_being_special(client, users):
+    _special_app_settings(client, users="")
+    await _upload(client, "exam02/a.md")
+    with respx.mock(assert_all_called=False) as m:
+        m.get(url__startswith=_CONTENTS).mock(return_value=R(200, json={"sha": "abc"}))
+        d = m.delete(url__startswith=_CONTENTS).mock(return_value=R(200, json={}))
+        body = {"section": "material", "path": "exam02/a.md"}
+        assert (await client.post("/github/delete", json=body)).status_code == 200
+        assert d.called
+        # The record is gone with the file.
+        assert (await client.post("/github/delete", json=body)).status_code == 403
+
+
+@pytest.mark.parametrize("path", ["exam02/a.md", "never-recorded.md"])
+async def test_others_cannot_delete_even_if_special(client, users, path):
+    _special_app_settings(client, users="bob")
+    await _upload(client, "exam02/a.md")  # by alice
+    client.auth_ctx.current = users["bob"]
+    with respx.mock(assert_all_called=False) as m:
+        any_call = m.route().mock(return_value=R(500))
+        r = await client.post("/github/delete", json={"section": "material", "path": path})
+    assert r.status_code == 403 and not any_call.called
+
+
+async def test_only_uploader_can_overwrite(client, users):
+    _special_app_settings(client, users="bob")
+    await _upload(client, "a.md")  # by alice
+    body = {"section": "material", "path": "a.md", "content": "new"}
+    with respx.mock(assert_all_called=False) as m:
+        m.get(url__startswith=_CONTENTS).mock(return_value=R(200, json={"sha": "s1"}))
+        put = m.put(url__startswith=_CONTENTS).mock(return_value=R(200, json={}))
+        client.auth_ctx.current = users["bob"]
+        assert (await client.post("/github/contribute", json=body)).status_code == 403
+        assert not put.called
+        client.auth_ctx.current = users["alice"]
+        assert (await client.post("/github/contribute", json=body)).status_code == 200
+        assert put.called
+
+
+@pytest.mark.parametrize(
+    "extra, allowed", [([], True), (["exam02/.gitkeep"], False), (["exam02/other.md"], False)]
+)
+async def test_folder_delete_needs_every_file_owned(client, extra, allowed):
+    _special_app_settings(client)  # alice is special: still no override
+    await _upload(client, "exam02/a.md")
+    paths = ["exam02/a.md", *extra]
+    tree = {"tree": [{"path": f"assets/material/{p}", "type": "blob"} for p in paths]}
+    with respx.mock(assert_all_called=False) as m:
+        m.get(f"{_API}/git/ref/heads/main").mock(return_value=R(200, json={"object": {"sha": "h1"}}))
+        m.get(f"{_API}/git/commits/h1").mock(return_value=R(200, json={"tree": {"sha": "t1"}}))
+        m.get(url__startswith=f"{_API}/git/trees/t1").mock(return_value=R(200, json=tree))
+        nt = m.post(f"{_API}/git/trees").mock(return_value=R(201, json={"sha": "t2"}))
+        m.post(f"{_API}/git/commits").mock(return_value=R(201, json={"sha": "c2"}))
+        m.patch(f"{_API}/git/refs/heads/main").mock(return_value=R(200, json={}))
+        r = await client.post(
+            "/github/delete", json={"section": "material", "path": "exam02", "folder": True}
+        )
+    assert r.status_code == (200 if allowed else 403)
+    assert nt.called is allowed
+
+
+async def test_listing_says_what_the_caller_may_delete(client, users):
+    from app.services import content as content_service
+
+    _special_app_settings(client, users="bob")
+    await _upload(client, "mine/a.md")  # by alice
+    tree = {
+        "tree": [
+            {"path": f"assets/material/{p}", "type": "blob"}
+            for p in ["mine/a.md", "shared/b.md", "shared/.gitkeep"]
+        ]
+    }
+    content_service.invalidate_github_cache()
+    with respx.mock(assert_all_called=False) as m:
+        m.get(url__startswith=f"{_API}/git/trees/main").mock(return_value=R(200, json=tree))
+        mine = (await client.get("/content/material")).json()
+        client.auth_ctx.current = users["bob"]
+        theirs = (await client.get("/content/material")).json()  # same cached tree
+    content_service.invalidate_github_cache()
+    assert mine["deletable"] == ["mine/a.md"] and mine["deletable_folders"] == ["mine"]
+    assert theirs["deletable"] == [] and theirs["deletable_folders"] == []
+    assert "hidden" not in mine

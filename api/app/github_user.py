@@ -26,6 +26,10 @@ class GithubApiError(Exception):
     """GitHub rejected an operation (non-auth) or is unreachable."""
 
 
+class GithubNotOwner(Exception):
+    """The operation would replace or delete a file the caller may not touch."""
+
+
 # --- token storage ----------------------------------------------------------
 
 
@@ -101,12 +105,14 @@ async def _commit_file(
     content_b64: str,
     message: str | None,
     author: dict[str, str] | None = None,
+    allow_overwrite: bool = True,
 ) -> tuple[str, str]:
     """Commit ``assets/<section>/<rel_path>`` straight to ``base``.
 
     GETs the file first: if it exists its blob sha goes in the PUT so GitHub
     overwrites it (no 422). Returns ``(url, action)`` with action
     ``"created"`` or ``"updated"``. ``message=None`` → "Add/Update <path>".
+    Without ``allow_overwrite`` an existing file raises ``GithubNotOwner``.
     """
     full_path = f"assets/{section}/{rel_path}"
     existing = await client.get(f"/repos/{upstream}/contents/{full_path}", params={"ref": base})
@@ -116,6 +122,8 @@ async def _commit_file(
     if existing.status_code == 200:
         body = existing.json()
         sha = body.get("sha") if isinstance(body, dict) else None
+    if sha and not allow_overwrite:
+        raise GithubNotOwner(rel_path)
     action = "updated" if sha else "created"
 
     payload: dict[str, object] = {
@@ -148,6 +156,7 @@ async def contribute_direct_push(
     rel_path: str,
     content_b64: str,
     message: str | None = None,
+    allow_overwrite: bool = True,
 ) -> tuple[str, str]:
     """Commit with the student's own token (needs repo write access)."""
     async with httpx.AsyncClient(
@@ -161,6 +170,7 @@ async def contribute_direct_push(
             rel_path=rel_path,
             content_b64=content_b64,
             message=message,
+            allow_overwrite=allow_overwrite,
         )
 
 
@@ -173,6 +183,7 @@ async def contribute_server(
     message: str | None = None,
     author_name: str,
     author_login: str,
+    allow_overwrite: bool = True,
 ) -> tuple[str, str]:
     """Commit with the backend's own write token (private repo), attributed to
     the student via the author/committer fields."""
@@ -192,10 +203,11 @@ async def contribute_server(
             content_b64=content_b64,
             message=message,
             author=author,
+            allow_overwrite=allow_overwrite,
         )
 
 
-# --- deletion (special users only; enforced by the router) -------------------
+# --- deletion (who may delete is decided by the router) ----------------------
 
 
 def _author_of(login: str, name: str | None) -> dict[str, str]:
@@ -211,9 +223,9 @@ async def _delete_file(
     rel_path: str,
     message: str | None,
     author: dict[str, str] | None,
-) -> str:
+) -> tuple[str, list[str]]:
     """Delete one file via the Contents API (needs its blob sha). Returns the
-    commit URL. Raises ``FileNotFoundError`` if it doesn't exist."""
+    commit URL and the deleted path. Raises ``FileNotFoundError`` if it doesn't exist."""
     full_path = f"assets/{section}/{rel_path}"
     existing = await client.get(f"/repos/{upstream}/contents/{full_path}", params={"ref": base})
     if existing.status_code in (401, 403):
@@ -235,7 +247,8 @@ async def _delete_file(
     if resp.status_code != 200:
         raise GithubApiError("Couldn't delete the file")
     commit = (resp.json().get("commit") or {}) if resp.content else {}
-    return commit.get("html_url") or f"https://github.com/{upstream}/commits/{base}"
+    url = commit.get("html_url") or f"https://github.com/{upstream}/commits/{base}"
+    return url, [rel_path]
 
 
 async def _delete_folder(
@@ -247,11 +260,15 @@ async def _delete_folder(
     rel_path: str,
     message: str | None,
     author: dict[str, str] | None,
-) -> str:
+    owned: set[str] | None = None,
+) -> tuple[str, list[str]]:
     """Delete a whole folder in ONE commit through the Git Data API: build a
     tree that nulls every blob under the prefix. Metadata only — no file bytes
-    are downloaded. Raises ``FileNotFoundError`` if the folder is empty/absent."""
-    prefix = f"assets/{section}/{rel_path}/"
+    are downloaded. Raises ``FileNotFoundError`` if the folder is empty/absent,
+    and ``GithubNotOwner`` if ``owned`` is given and misses any file inside.
+    Returns the commit URL and the deleted paths."""
+    root = f"assets/{section}/"
+    prefix = f"{root}{rel_path}/"
 
     def _auth(resp: httpx.Response) -> None:
         if resp.status_code in (401, 403):
@@ -283,6 +300,10 @@ async def _delete_folder(
     ]
     if not entries:
         raise FileNotFoundError(rel_path)
+    deleted = [e["path"].removeprefix(root) for e in entries]
+    # Checked on the very tree the delete commit is built from.
+    if owned is not None and not owned.issuperset(deleted):
+        raise GithubNotOwner(rel_path)
 
     new_tree = await client.post(
         f"/repos/{upstream}/git/trees", json={"base_tree": base_tree, "tree": entries}
@@ -309,7 +330,8 @@ async def _delete_folder(
     _auth(upd)
     if upd.status_code != 200:
         raise GithubApiError("Couldn't update the branch")
-    return new_commit.json().get("html_url") or f"https://github.com/{upstream}/commit/{new_sha}"
+    url = new_commit.json().get("html_url") or f"https://github.com/{upstream}/commit/{new_sha}"
+    return url, deleted
 
 
 async def delete_path(
@@ -322,12 +344,15 @@ async def delete_path(
     message: str | None = None,
     author_login: str | None = None,
     author_name: str | None = None,
-) -> str:
+    owned: set[str] | None = None,
+) -> tuple[str, list[str]]:
     """Delete a file or folder with the server token (when ``token`` is None and
-    server mode is on) or the student's own token. Returns the commit URL."""
+    server mode is on) or the student's own token. Returns the commit URL and the deleted paths.
+    ``owned`` limits a folder delete (a single file is checked by the caller)."""
     server = token is None
     bearer = settings.github_write_token if server else token
     author = _author_of(author_login, author_name) if server and author_login else None
+    extra = {"owned": owned} if folder else {}
     fn = _delete_folder if folder else _delete_file
     async with httpx.AsyncClient(
         base_url=_GITHUB_API, timeout=30.0, headers=_headers(bearer or "")
@@ -340,4 +365,5 @@ async def delete_path(
             rel_path=rel_path,
             message=message,
             author=author,
+            **extra,
         )

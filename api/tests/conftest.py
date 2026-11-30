@@ -33,6 +33,7 @@ from app.database import configure_engine, get_sessionmaker  # noqa: E402
 from app.deps import get_current_user  # noqa: E402
 from app.main import create_app  # noqa: E402
 from app.models import Base, User  # noqa: E402
+from app.ratelimit import upload_limiter  # noqa: E402
 
 get_settings.cache_clear()
 
@@ -42,6 +43,12 @@ class AuthContext:
     """Lets a test choose which seeded user is 'logged in'."""
 
     current: User
+
+
+@pytest.fixture(autouse=True)
+def _reset_upload_limit():
+    """Uploads are limited per user id, which repeats across tests."""
+    upload_limiter._hits.clear()
 
 
 @pytest_asyncio.fixture

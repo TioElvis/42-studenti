@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class ContentEntry(BaseModel):
@@ -21,6 +21,11 @@ class ContentList(BaseModel):
     section: str  # "material" | "archive"
     entries: list[ContentEntry]
     folders: list[str] = []  # every folder path (incl. empty ones), sorted
+    # What the current student may delete (a deletable file may also be replaced).
+    deletable: list[str] = []
+    deletable_folders: list[str] = []
+    # Blobs that aren't listed (.gitkeep, dotfiles) but go away with their folder.
+    hidden: list[str] = Field(default_factory=list, exclude=True)
 
 
 class ContentFile(BaseModel):

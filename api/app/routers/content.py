@@ -7,9 +7,10 @@ from urllib.parse import quote
 
 from fastapi import APIRouter, Query, Response
 
-from ..deps import CurrentUser, SettingsDep
+from ..deps import CurrentUser, SessionDep, SettingsDep
 from ..schemas.content import ContentFile, ContentList
 from ..services import content as content_service
+from ..services import content_uploads
 
 router = APIRouter(prefix="/content", tags=["content"])
 
@@ -37,10 +38,21 @@ async def list_content(
     section: str,
     response: Response,
     settings: SettingsDep,
+    session: SessionDep,
     user: CurrentUser,
 ) -> ContentList:
-    """List the files under a section (``material`` or ``archive``)."""
+    """List the files under a section (``material`` or ``archive``), with what
+    the caller may delete."""
     result = await content_service.get_listing(settings, section)
+    # Deleting commits to GitHub: server token, or the student's linked account.
+    can_write = settings.github_contrib_configured and (
+        settings.github_server_writes or bool(user.github_token_enc)
+    )
+    if can_write and section == "material":
+        owned = await content_uploads.owned_paths(session, user_id=user.id, section=section)
+        result = content_service.with_permissions(result, owned)
+    elif can_write and settings.is_special_user(user.login):
+        result = content_service.with_permissions(result, None)
     response.headers["Cache-Control"] = f"private, max-age={settings.http_cache_seconds}"
     return result
 

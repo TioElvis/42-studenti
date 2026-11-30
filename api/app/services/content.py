@@ -191,6 +191,7 @@ async def _gh_listing(settings: Settings, section: str) -> ContentList:
         prefix = f"assets/{SECTIONS[section]}/"
         entries: list[ContentEntry] = []
         folders: set[str] = set()
+        hidden: list[str] = []
         blob_base = f"https://github.com/{repo}/blob/{branch}/{prefix}"
         raw_base = f"{_GITHUB_RAW}/{repo}/{branch}/{prefix}"
         for item in resp.json().get("tree") or []:
@@ -206,11 +207,13 @@ async def _gh_listing(settings: Settings, section: str) -> ContentList:
             name = segments[-1]
             parent = segments[:-1]
             if any(seg.startswith(".") for seg in parent):
+                hidden.append(rel)
                 continue
             # Every ancestor is a visible folder (even if it only holds .gitkeep).
             for i in range(1, len(parent) + 1):
                 folders.add("/".join(parent[:i]))
             if name.startswith("."):  # .gitkeep & friends: folder marker only
+                hidden.append(rel)
                 continue
             suffix = _suffix_of(name)
             entries.append(
@@ -227,7 +230,9 @@ async def _gh_listing(settings: Settings, section: str) -> ContentList:
                 )
             )
         entries.sort(key=lambda e: e.path)
-        result = ContentList(section=section, entries=entries, folders=sorted(folders))
+        result = ContentList(
+            section=section, entries=entries, folders=sorted(folders), hidden=hidden
+        )
         _gh_tree_cache[section] = (time.monotonic(), result)
         return result
 
@@ -284,6 +289,27 @@ async def _gh_file(settings: Settings, section: str, rel: str) -> FilePayload:
         raise NotFoundError("File too large")
     name = safe.rsplit("/", 1)[-1]
     return FilePayload(name=name, media_type=_mime_for(_suffix_of(name)), data=data)
+
+
+def with_permissions(listing: ContentList, owned: set[str] | None) -> ContentList:
+    """A copy of the (shared, cached) listing saying what one student may delete.
+
+    ``owned=None`` means no restriction. Otherwise a file needs to be owned, and
+    a folder needs every blob inside it to be owned.
+    """
+    files = [e.path for e in listing.entries]
+    blobs = files + listing.hidden
+
+    def _all_owned(folder: str) -> bool:
+        inside = [p for p in blobs if p.startswith(f"{folder}/")]
+        return bool(inside) and (owned is None or owned.issuperset(inside))
+
+    return listing.model_copy(
+        update={
+            "deletable": [p for p in files if owned is None or p in owned],
+            "deletable_folders": [f for f in listing.folders if _all_owned(f)],
+        }
+    )
 
 
 # --- Public async orchestrators ---------------------------------------------

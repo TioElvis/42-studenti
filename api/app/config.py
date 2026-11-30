@@ -129,9 +129,10 @@ class Settings(BaseSettings):
         default="http://localhost:9000/github/link/callback",
         alias="GITHUB_OAUTH_CALLBACK_URL",
     )
-    # Comma-separated 42 logins of "special users": they may contribute to the
-    # ARCHIVE section and delete files/folders in Materiale and Archivio.
-    # Empty = nobody. Materiale uploads are open to any linked 42 Roma student.
+    # Comma-separated 42 logins of "special users": they may contribute to and
+    # delete from the ARCHIVE section. Empty = nobody. Materiale uploads are open
+    # to any linked 42 Roma student; only the uploader may replace or delete a
+    # Materiale file (special users get no override there).
     github_special_users: str = Field(default="", alias="GITHUB_SPECIAL_USERS")
 
     # Largest file (MiB) accepted by Materiale/Archivio uploads. Capped because

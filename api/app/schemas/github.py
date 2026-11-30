@@ -13,7 +13,6 @@ class GithubStatus(BaseModel):
     linked: bool
     username: str | None = None
     can_archive: bool = False  # special user: may upload to the archive section
-    can_delete: bool = False  # special user: may delete files/folders
     max_upload_mb: int  # largest file accepted by an upload (MiB)
 
 

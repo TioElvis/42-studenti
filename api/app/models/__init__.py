@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from .base import Base
 from .comment import Comment
+from .content_upload import ContentUpload
 from .enums import NotificationType, PollMode, PostCategory, PostNotify, PostType
 from .event_interest import EventInterest
 from .follow import Follow
@@ -20,6 +21,7 @@ __all__ = [
     "User",
     "Post",
     "Comment",
+    "ContentUpload",
     "PostLike",
     "PostRSVP",
     "PostCategory",

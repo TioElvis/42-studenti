@@ -23,12 +23,15 @@ from ..deps import CurrentUser, SessionDep, SettingsDep
 from ..ratelimit import auth_rate_limiter, upload_limiter
 from ..schemas.github import ContributeIn, ContributeOut, DeleteIn, DeleteOut, GithubStatus
 from ..services import content as content_service
-from ..services import upload_guard
+from ..services import content_uploads, upload_guard
 from ..services.exceptions import NotFoundError
 
 logger = logging.getLogger("app.github")
 
 router = APIRouter(prefix="/github", tags=["github"])
+
+_NOT_YOURS_FILE = "'Sto file nun è tuo: solo chi l'ha caricato pò cambiallo. Usa n'artro nome."
+_NOT_YOURS_DELETE = "Pòi elimina' solo quello che hai caricato te."
 
 _AUTHORIZE_URL = "https://github.com/login/oauth/authorize"
 _STATE_COOKIE = "github_state"
@@ -43,7 +46,6 @@ async def status_(settings: SettingsDep, user: CurrentUser) -> GithubStatus:
         linked=bool(user.github_username),
         username=user.github_username,
         can_archive=special,
-        can_delete=special,
         max_upload_mb=settings.max_upload_mb,
     )
 
@@ -168,6 +170,11 @@ async def contribute(
         except upload_guard.UploadRejected as exc:
             raise HTTPException(status_code=exc.status, detail=exc.detail) from exc
 
+    # In Materiale an existing file can be replaced only by whoever added it.
+    allow_overwrite = data.section != "material" or rel in await content_uploads.owned_paths(
+        session, user_id=user.id, section=data.section
+    )
+
     message = (data.message or "").strip() or None  # default Add/Update set on commit
     try:
         if server:
@@ -180,6 +187,7 @@ async def contribute(
                 message=message,
                 author_name=user.github_username or user.display_name or user.login,
                 author_login=who,
+                allow_overwrite=allow_overwrite,
             )
         else:
             url, action = await github_user.contribute_direct_push(
@@ -189,7 +197,10 @@ async def contribute(
                 rel_path=rel,
                 content_b64=content_b64,
                 message=message,
+                allow_overwrite=allow_overwrite,
             )
+    except github_user.GithubNotOwner as exc:
+        raise HTTPException(status_code=403, detail=_NOT_YOURS_FILE) from exc
     except github_user.GithubAuthRequired as exc:
         raise HTTPException(
             status_code=409,
@@ -200,23 +211,30 @@ async def contribute(
 
     # The branch changed → drop the cached listing so the change shows at once.
     content_service.invalidate_github_cache(data.section)
+    if data.section == "material":
+        await content_uploads.record(session, user_id=user.id, section=data.section, path=rel)
     return ContributeOut(url=url, action=action)  # type: ignore[arg-type]
 
 
 @router.post("/delete", response_model=DeleteOut)
 async def delete_content(
+    session: SessionDep,
     user: CurrentUser,
     settings: SettingsDep,
     data: DeleteIn,
 ) -> DeleteOut:
-    """Delete a file or a whole folder under assets/<section>/ (special users only)."""
+    """Delete a file or a whole folder under assets/<section>/.
+
+    Materiale: only what the caller added (no override for special users).
+    Archive: special users only.
+    """
     if not settings.github_contrib_configured:
         raise HTTPException(status_code=503, detail="Contributi GitHub non disponibili.")
-    # Authorization first, server-side: only GITHUB_SPECIAL_USERS may delete.
-    if not settings.is_special_user(user.login):
-        raise HTTPException(status_code=403, detail="Solo gli utenti speciali possono elimina'.")
     if not content_service.section_allowed(data.section):
         raise HTTPException(status_code=404, detail="Sezione non valida.")
+    # Authorization first, server-side: only GITHUB_SPECIAL_USERS touch the archive.
+    if data.section == "archive" and not settings.is_special_user(user.login):
+        raise HTTPException(status_code=403, detail="Solo gli utenti speciali possono elimina'.")
 
     server = settings.github_server_writes
     student_token = github_user.github_token_of(user)
@@ -232,9 +250,16 @@ async def delete_content(
     except NotFoundError as exc:
         raise HTTPException(status_code=400, detail="Percorso non valido.") from exc
 
+    owned: set[str] | None = None  # None = no per-file restriction (archive)
+    if data.section == "material":
+        owned = await content_uploads.owned_paths(session, user_id=user.id, section=data.section)
+        # A folder is checked file by file against the repository tree.
+        if not (data.folder or rel in owned):
+            raise HTTPException(status_code=403, detail=_NOT_YOURS_DELETE)
+
     who = user.github_username or user.login
     try:
-        url = await github_user.delete_path(
+        url, deleted = await github_user.delete_path(
             settings=settings,
             token=None if server else student_token,
             section=data.section,
@@ -243,7 +268,10 @@ async def delete_content(
             message=(data.message or "").strip() or None,
             author_login=who,
             author_name=user.github_username or user.display_name or user.login,
+            owned=owned,
         )
+    except github_user.GithubNotOwner as exc:
+        raise HTTPException(status_code=403, detail=_NOT_YOURS_DELETE) from exc
     except FileNotFoundError as exc:
         raise HTTPException(status_code=404, detail="Nun esiste.") from exc
     except github_user.GithubAuthRequired as exc:
@@ -255,6 +283,8 @@ async def delete_content(
         raise HTTPException(status_code=502, detail=str(exc) or "GitHub ha rifiutato.") from exc
 
     content_service.invalidate_github_cache(data.section)
+    if data.section == "material":
+        await content_uploads.forget(session, section=data.section, paths=deleted)
     return DeleteOut(url=url)
 
 
