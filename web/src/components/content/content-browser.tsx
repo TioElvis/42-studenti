@@ -96,6 +96,9 @@ export function ContentBrowser({
   const { t } = useI18n();
   const [entries, setEntries] = React.useState<ContentEntry[] | null>(null);
   const [folders, setFolders] = React.useState<string[]>([]);
+  // What the server lets this student delete (it enforces it too).
+  const [deletable, setDeletable] = React.useState<ReadonlySet<string>>(new Set());
+  const [deletableFolders, setDeletableFolders] = React.useState<ReadonlySet<string>>(new Set());
   const [collapsed, setCollapsed] = React.useState<ReadonlySet<string>>(new Set());
   const [listError, setListError] = React.useState<string | null>(null);
   const [selected, setSelected] = React.useState<ContentEntry | null>(null);
@@ -118,6 +121,8 @@ export function ContentBrowser({
       .then((r) => {
         setEntries(r.entries);
         setFolders(r.folders ?? []);
+        setDeletable(new Set(r.deletable));
+        setDeletableFolders(new Set(r.deletable_folders));
         setListError(null);
       })
       .catch((e) => {
@@ -183,8 +188,6 @@ export function ContentBrowser({
     !!gh?.configured &&
     (gh.server_mode || gh.linked) &&
     (section === "material" || !!gh.can_archive);
-  // Deleting is for "special users" only (the server enforces it too).
-  const canDelete = !!gh?.configured && !!gh.can_delete;
   const hasAny = tree.files.length > 0 || tree.folders.length > 0;
 
   const toggle = (path: string) =>
@@ -266,7 +269,7 @@ export function ContentBrowser({
             <span className="shrink-0 opacity-70">({countFiles(node)})</span>
           </button>
           {renderFolderActions(node.path, node.path)}
-          {canDelete && (
+          {deletableFolders.has(node.path) && (
             <button
               type="button"
               className={cn(iconBtn, !canContribute && "ml-auto")}
@@ -366,7 +369,7 @@ export function ContentBrowser({
                       <Download className="h-4 w-4" /> {t("content.download")}
                     </a>
                   </Button>
-                  {canDelete && (
+                  {deletable.has(selected.path) && (
                     <Button
                       size="sm"
                       variant="danger"
@@ -457,6 +460,7 @@ export function ContentBrowser({
         initialFolder={contribute.folder}
         folders={folders}
         existingPaths={existingPaths}
+        replaceablePaths={section === "material" ? deletable : existingPaths}
         maxUploadMb={gh?.max_upload_mb}
         onDone={() => void load()}
       />

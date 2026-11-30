@@ -187,6 +187,8 @@ export interface ContentList {
   section: ContentSection;
   entries: ContentEntry[];
   folders: string[]; // every folder path, including empty (.gitkeep-only) ones
+  deletable: string[]; // files you may delete or replace
+  deletable_folders: string[]; // folders you may delete
 }
 
 export interface ContributeResult {
@@ -206,7 +208,6 @@ export interface GithubStatus {
   linked: boolean;
   username: string | null;
   can_archive: boolean; // special user: may upload to the archive
-  can_delete: boolean; // special user: may delete files/folders
   max_upload_mb: number; // largest file accepted by an upload (MiB)
 }
 

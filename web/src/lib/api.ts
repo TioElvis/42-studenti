@@ -230,7 +230,8 @@ export const api = {
 
   githubStatus: () => request<GithubStatus>("/github/status"),
   unlinkGithub: () => request<void>("/github/link", { method: "DELETE" }),
-  /** Delete a file, or a whole folder (one commit). Special users only. */
+  /** Delete a file, or a whole folder (one commit). Materiale: only what you
+   * added; Archivio: special users. */
   deleteContent: (body: {
     section: ContentSection;
     path: string;

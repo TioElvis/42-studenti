@@ -10,7 +10,7 @@ import { useI18n } from "@/providers/i18n-provider";
 import type { ContentSection } from "@/lib/types";
 
 /** Confirm, then delete a file or a whole folder from assets/<section>/.
- * The server re-checks that the caller is a special user. */
+ * The server re-checks that the caller is allowed to. */
 export function DeleteConfirm({
   target,
   section,

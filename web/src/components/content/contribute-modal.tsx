@@ -33,6 +33,7 @@ export function ContributeModal({
   initialFolder = "",
   folders,
   existingPaths,
+  replaceablePaths,
   maxUploadMb,
   onDone,
 }: {
@@ -47,6 +48,8 @@ export function ContributeModal({
   folders: string[];
   /** Paths of existing files (to tell "uploading" from "updating"). */
   existingPaths: ReadonlySet<string>;
+  /** Existing files this student may overwrite (the server enforces it too). */
+  replaceablePaths: ReadonlySet<string>;
   /** Largest file the server accepts, in MiB (it re-checks anyway). */
   maxUploadMb?: number;
   /** Called after a successful commit so the caller can reload the listing. */
@@ -84,6 +87,7 @@ export function ContributeModal({
   const fullPath = joinPath(targetFolder, name);
   // The filename may itself carry subfolders ("ex03/notes.md"): it's just a path.
   const willUpdate = !isFolderIntent && existingPaths.has(fullPath);
+  const blocked = willUpdate && !replaceablePaths.has(fullPath);
 
   function onFile(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0];
@@ -300,7 +304,7 @@ export function ContributeModal({
 
             {willUpdate && (
               <p className="border border-[var(--border)] bg-[var(--surface-2)] px-2 py-1.5 font-mono text-xs rounded-[var(--radius-inner)]">
-                {t("contribute.willOverwrite")} <span className="break-all">{fullPath}</span>
+                {t(blocked ? "contribute.notYours" : "contribute.willOverwrite")} <span className="break-all">{fullPath}</span>
               </p>
             )}
 
@@ -323,7 +327,7 @@ export function ContributeModal({
               <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
                 {t("common.cancel")}
               </Button>
-              <Button type="submit" disabled={submitting}>
+              <Button type="submit" disabled={submitting || blocked}>
                 {submitting ? submittingLabel : submitLabel}
               </Button>
             </div>
