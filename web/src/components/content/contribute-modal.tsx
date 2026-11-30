@@ -33,6 +33,7 @@ export function ContributeModal({
   initialFolder = "",
   folders,
   existingPaths,
+  maxUploadMb,
   onDone,
 }: {
   open: boolean;
@@ -46,6 +47,8 @@ export function ContributeModal({
   folders: string[];
   /** Paths of existing files (to tell "uploading" from "updating"). */
   existingPaths: ReadonlySet<string>;
+  /** Largest file the server accepts, in MiB (it re-checks anyway). */
+  maxUploadMb?: number;
   /** Called after a successful commit so the caller can reload the listing. */
   onDone?: () => void;
 }) {
@@ -85,6 +88,14 @@ export function ContributeModal({
   function onFile(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0];
     if (!f) return;
+    if (maxUploadMb && f.size > maxUploadMb * 1024 * 1024) {
+      setB64("");
+      setFilename("");
+      setError(t("contribute.errSize", { max: maxUploadMb }));
+      e.target.value = "";
+      return;
+    }
+    setError(null);
     const reader = new FileReader();
     reader.onload = () => {
       const res = typeof reader.result === "string" ? reader.result : "";
@@ -281,6 +292,9 @@ export function ContributeModal({
                     <span className="truncate">{filename || t("contribute.fileLabel")}</span>
                     <input type="file" onChange={onFile} className="sr-only" />
                   </label>
+                  {maxUploadMb && (
+                    <p className={note}>{t("contribute.maxSize", { max: maxUploadMb })}</p>
+                  )}
                 </div>
               ))}
 

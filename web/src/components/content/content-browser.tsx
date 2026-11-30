@@ -457,6 +457,7 @@ export function ContentBrowser({
         initialFolder={contribute.folder}
         folders={folders}
         existingPaths={existingPaths}
+        maxUploadMb={gh?.max_upload_mb}
         onDone={() => void load()}
       />
     </section>

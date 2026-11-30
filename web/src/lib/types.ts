@@ -207,6 +207,7 @@ export interface GithubStatus {
   username: string | null;
   can_archive: boolean; // special user: may upload to the archive
   can_delete: boolean; // special user: may delete files/folders
+  max_upload_mb: number; // largest file accepted by an upload (MiB)
 }
 
 export interface ActivityStats {
