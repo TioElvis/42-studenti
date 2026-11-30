@@ -35,6 +35,7 @@ def _zip(entries: dict[str, bytes]) -> bytes:
         ("launch.pdf", PDF + b"\n<< /S /Launch >>"),
         ("old.doc", bytes.fromhex("D0CF11E0A1B11AE1") + b"0" * 8),
         ("w.docx", _zip({"word/document.xml": b"<x/>"})),
+        ("macro.docx", _zip({"word/vbaProject.bin": b"x"})),
         ("p.zip", _zip({"src/main.c": b"int main(){}"})),
     ],
 )
@@ -74,7 +75,6 @@ def test_bad_names_and_types_rejected(path, status):
         ("bin.txt", b"abc\x00def"),
         ("latin1.md", "caffè".encode("latin-1")),
         ("empty.md", b""),
-        ("macro.docx", _zip({"word/vbaProject.bin": b"x"})),
         ("trav.zip", _zip({"../evil.sh": b"x"})),
         ("bomb.zip", _zip({"a.txt": b"0" * 5_000_000})),
     ],

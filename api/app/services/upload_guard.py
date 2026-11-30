@@ -5,8 +5,8 @@ check (magic bytes / text decoding / ZIP inspection). Anything suspicious
 raises :class:`UploadRejected` carrying an HTTP status and an Italian message.
 
 This is defence in depth, not a guarantee: a well-formed PDF or Office file can
-still carry malware (no antivirus scan is performed, and PDF scripts or launch
-actions are not inspected).
+still carry malware (no antivirus scan is performed, and PDF scripts, launch
+actions and Office macros are not inspected).
 """
 
 from __future__ import annotations
@@ -98,7 +98,7 @@ def check_extension(name: str) -> str:
     return ext
 
 
-def _check_zip(data: bytes, *, ooxml: bool) -> None:
+def _check_zip(data: bytes) -> None:
     try:
         zf = zipfile.ZipFile(io.BytesIO(data))
         infos = zf.infolist()
@@ -118,8 +118,6 @@ def _check_zip(data: bytes, *, ooxml: bool) -> None:
             raise UploadRejected("Archivio troppo grande una volta estratto.", 422)
         if info.compress_size and info.file_size / info.compress_size > _ZIP_MAX_RATIO:
             raise UploadRejected("Archivio sospetto (rapporto di compressione anomalo).", 422)
-        if ooxml and n.lower().endswith("vbaproject.bin"):
-            raise UploadRejected("I documenti con macro non sono ammessi.", 422)
 
 
 def check_content(ext: str, data: bytes) -> None:
@@ -155,7 +153,7 @@ def check_content(ext: str, data: bytes) -> None:
     elif ext in _OOXML_EXT or ext == ".zip":
         if not data.startswith(b"PK\x03\x04"):
             raise bad
-        _check_zip(data, ooxml=ext in _OOXML_EXT)
+        _check_zip(data)
 
 
 def validate_upload(rel_path: str, data: bytes) -> None:
