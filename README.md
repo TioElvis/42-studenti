@@ -81,7 +81,7 @@ The API runs on <http://localhost:9000>. Interactive docs are at `/docs`
 | `FRONTEND_URL` | Frontend origin, used for CORS and redirects |
 | `GITHUB_REPO`, `GITHUB_BRANCH` | Repository and branch holding Materiale and Archivio |
 | `GITHUB_WRITE_TOKEN` | Server token that reads and commits to the private repository |
-| `GITHUB_SPECIAL_USERS` | Comma-separated 42 logins allowed to upload to Archivio and delete files |
+| `GITHUB_SPECIAL_USERS` | Comma-separated 42 logins allowed to upload to and delete from Archivio |
 | `MAX_UPLOAD_MB` | Largest file accepted by Materiale and Archivio uploads, in MiB (`1`-`50`, default `5`) |
 
 > Do not add `?pgbouncer=true` to the database URL. The app detects the Supabase
@@ -136,8 +136,10 @@ retries until the server answers.
 
 Their content lives in a separate **private** repository and is never copied into
 this one. The API lists it through GitHub and passes file contents through memory.
-Uploads are direct commits: Materiale is open to logged-in students, while
-Archivio uploads and all deletions are limited to `GITHUB_SPECIAL_USERS`.
+Uploads are direct commits. Materiale is open to logged-in students, and only the
+student who added a file can replace or delete it (a folder, only if they added
+everything inside). Archivio uploads and deletions are limited to
+`GITHUB_SPECIAL_USERS`.
 
 ### Themes
 

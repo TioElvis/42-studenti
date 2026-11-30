@@ -70,8 +70,10 @@ only the design references. Never read, download, clone or mirror the content
 locally (agents, scripts, backend); the sibling checkout
 `~/Projects/42-studenti-assets` holds only the `subject.*.txt` files. The API lists via the Git Trees API (metadata) and proxies bytes
 through memory only. Contributions are direct commits to `GITHUB_BRANCH`
-(no PRs); same path = update. Deleting files/folders and uploading to the
-archive are limited to `GITHUB_SPECIAL_USERS` (42 logins), enforced server-side.
+(no PRs); same path = update. In Materiale only the uploader (table
+`content_uploads`) may replace or delete a file, with no special-user override;
+a folder needs every file in it. Uploading to and deleting from the archive are
+limited to `GITHUB_SPECIAL_USERS` (42 logins). All enforced server-side.
 
 ## Feature changelog (always)
 
