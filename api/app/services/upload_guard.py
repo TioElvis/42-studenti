@@ -1,18 +1,18 @@
 """Defensive checks for files students upload to Materiale / Archivio.
 
 Layers, cheapest first: filename rules, an extension allow-list and a content
-check (magic bytes / text decoding / ZIP and PDF inspection). Anything suspicious
+check (magic bytes / text decoding / ZIP inspection). Anything suspicious
 raises :class:`UploadRejected` carrying an HTTP status and an Italian message.
 
 This is defence in depth, not a guarantee: a well-formed PDF or Office file can
-still carry malware (no antivirus scan is performed).
+still carry malware (no antivirus scan is performed, and PDF scripts or launch
+actions are not inspected).
 """
 
 from __future__ import annotations
 
 import io
 import logging
-import re
 import unicodedata
 import zipfile
 
@@ -52,8 +52,6 @@ _BAD_NAME_CHARS = set('<>:"|?*')
 _ZIP_MAX_ENTRIES = 2000
 _ZIP_MAX_UNCOMPRESSED = 100 * 1024 * 1024  # 100 MiB
 _ZIP_MAX_RATIO = 100  # uncompressed / compressed, a decompression-bomb guard
-
-_PDF_ACTIVE = re.compile(rb"/(JavaScript|JS|Launch)(?![A-Za-z])")
 
 _OLE_MAGIC = bytes.fromhex("D0CF11E0A1B11AE1")
 
@@ -151,8 +149,6 @@ def check_content(ext: str, data: bytes) -> None:
     elif ext == ".pdf":
         if not data.lstrip(b"\x00\t\n\r\x0c ").startswith(b"%PDF-"):
             raise bad
-        if _PDF_ACTIVE.search(data):
-            raise UploadRejected("I PDF con script o azioni automatiche non sono ammessi.", 422)
     elif ext in _OLE_EXT:
         if not data.startswith(_OLE_MAGIC):
             raise bad

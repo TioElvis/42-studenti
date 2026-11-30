@@ -31,6 +31,8 @@ def _zip(entries: dict[str, bytes]) -> bytes:
         ("x.gif", b"GIF89a" + b"0" * 8),
         ("x.webp", b"RIFF\x00\x00\x00\x00WEBPVP8 "),
         ("doc.pdf", PDF),
+        ("js.pdf", PDF + b"\n<< /S /JavaScript /JS (app.alert(1)) >>"),
+        ("launch.pdf", PDF + b"\n<< /S /Launch >>"),
         ("old.doc", bytes.fromhex("D0CF11E0A1B11AE1") + b"0" * 8),
         ("w.docx", _zip({"word/document.xml": b"<x/>"})),
         ("p.zip", _zip({"src/main.c": b"int main(){}"})),
@@ -72,13 +74,12 @@ def test_bad_names_and_types_rejected(path, status):
         ("bin.txt", b"abc\x00def"),
         ("latin1.md", "caffè".encode("latin-1")),
         ("empty.md", b""),
-        ("js.pdf", PDF + b"\n<< /S /JavaScript /JS (app.alert(1)) >>"),
         ("macro.docx", _zip({"word/vbaProject.bin": b"x"})),
         ("trav.zip", _zip({"../evil.sh": b"x"})),
         ("bomb.zip", _zip({"a.txt": b"0" * 5_000_000})),
     ],
 )
-def test_content_mismatch_and_active_content_rejected(path, data):
+def test_content_mismatch_and_unsafe_content_rejected(path, data):
     with pytest.raises(g.UploadRejected) as e:
         g.validate_upload(path, data)
     assert e.value.status == 422
