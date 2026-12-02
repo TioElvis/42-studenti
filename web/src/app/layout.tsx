@@ -25,9 +25,13 @@ export const metadata: Metadata = {
     siteName: "42 Studenti",
     title: TITLE,
     description: DESCRIPTION,
-    images: [{ url: "/rome-pixel.png", width: 1983, height: 793, alt: "Veduta pixel-art di Roma" }],
+    // Wide card first (WhatsApp/LinkedIn/X pick it); square one for thumbnails.
+    images: [
+      { url: "/og.jpg", width: 1200, height: 630, alt: "42 Studenti — il portale degli studenti di 42 Roma" },
+      { url: "/og-square.jpg", width: 800, height: 800, alt: "42 Studenti" },
+    ],
   },
-  twitter: { card: "summary_large_image" },
+  twitter: { card: "summary_large_image", images: ["/og.jpg"] },
 };
 
 export const viewport: Viewport = {

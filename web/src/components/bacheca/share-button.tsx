@@ -21,7 +21,9 @@ export function ShareButton({ postId, size = "sm" }: { postId: number; size?: "s
 
   async function handleClick(e: React.MouseEvent) {
     e.stopPropagation();
-    const url = `${window.location.origin}/?post=${postId}`;
+    // Share the short host: drop a leading "www." (no-op on localhost).
+    const { protocol, host } = window.location;
+    const url = `${protocol}//${host.replace(/^www\./, "")}/?post=${postId}`;
     try {
       if (typeof navigator.share === "function" && window.matchMedia("(pointer: coarse)").matches) {
         await navigator.share({ url });
