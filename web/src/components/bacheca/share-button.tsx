@@ -4,6 +4,7 @@ import * as React from "react";
 import { Check, Share2 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { SITE_URL } from "@/lib/site";
 import { useI18n } from "@/providers/i18n-provider";
 
 /** Shares the deep link `/?post=<id>` (native share sheet, else clipboard). */
@@ -21,9 +22,9 @@ export function ShareButton({ postId, size = "sm" }: { postId: number; size?: "s
 
   async function handleClick(e: React.MouseEvent) {
     e.stopPropagation();
-    // Share the short host: drop a leading "www." (no-op on localhost).
-    const { protocol, host } = window.location;
-    const url = `${protocol}//${host.replace(/^www\./, "")}/?post=${postId}`;
+    // The canonical site address (www in production), so previews resolve
+    // without a redirect.
+    const url = `${SITE_URL}/?post=${postId}`;
     try {
       if (typeof navigator.share === "function" && window.matchMedia("(pointer: coarse)").matches) {
         await navigator.share({ url });

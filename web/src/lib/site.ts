@@ -1,7 +1,7 @@
 /** Public address of the frontend, used to build absolute SEO URLs. */
 export const SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL ||
-  (process.env.NODE_ENV === "production" ? "https://42studenti.it" : "http://localhost:3000");
+  (process.env.NODE_ENV === "production" ? "https://www.42studenti.it" : "http://localhost:3000");
 
 /** Link-preview cards (WhatsApp, LinkedIn, X). Wide card first, square second.
  * Next replaces (never merges) `openGraph`/`twitter` per route, so every route
