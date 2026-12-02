@@ -4,6 +4,7 @@ import * as React from "react";
 import { Check } from "lucide-react";
 
 import { Skeleton } from "@/components/ui/skeleton";
+import { SwitchTrack } from "@/components/ui/switch";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/providers/i18n-provider";
@@ -37,20 +38,7 @@ function Toggle({
       className="mt-2.5 flex w-full items-center justify-between gap-3 border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-left transition-colors hover:bg-[var(--surface-2)] disabled:cursor-not-allowed disabled:opacity-60 rounded-[var(--radius-button)]"
     >
       <span className="font-mono text-sm">{label}</span>
-      <span
-        aria-hidden
-        className={cn(
-          "relative inline-flex h-5 w-9 shrink-0 items-center border border-[var(--border)] transition-colors rounded-[var(--radius-pill)]",
-          checked ? "bg-[var(--primary)]" : "bg-[var(--surface-sunken)]",
-        )}
-      >
-        <span
-          className={cn(
-            "block h-3.5 w-3.5 border border-[var(--border)] bg-[var(--surface)] transition-transform rounded-[var(--radius-pill)]",
-            checked ? "translate-x-4" : "translate-x-0.5",
-          )}
-        />
-      </span>
+      <SwitchTrack checked={checked} />
     </button>
   );
 }

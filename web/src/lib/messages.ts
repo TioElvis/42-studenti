@@ -441,8 +441,6 @@ const it = {
     pushStatusOn: "Notifiche browser attive",
     pushStatusOff: "Notifiche browser spente",
     pushStatusBlocked: "Notifiche browser bloccate",
-    pushEnable: "Attiva",
-    pushDisable: "Disattiva",
   },
   stats: {
     bar: "CLASSIFICHE.EXE",
@@ -936,8 +934,6 @@ const en: typeof it = {
     pushStatusOn: "Browser notifications on",
     pushStatusOff: "Browser notifications off",
     pushStatusBlocked: "Browser notifications blocked",
-    pushEnable: "Turn on",
-    pushDisable: "Turn off",
   },
   stats: {
     bar: "LEADERBOARDS.EXE",

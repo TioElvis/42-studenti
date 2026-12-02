@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/providers/i18n-provider";
 import { useBrowserPush } from "./use-browser-push";
@@ -42,9 +42,12 @@ export function PushStatusBadge() {
           {t(status)}
         </span>
         {!blocked && (
-          <Button variant="outline" size="sm" disabled={busy} onClick={() => toggle(!enabled)}>
-            {t(enabled ? "notifications.pushDisable" : "notifications.pushEnable")}
-          </Button>
+          <Switch
+            checked={enabled}
+            disabled={busy}
+            label={t("notifications.pushLabel")}
+            onChange={toggle}
+          />
         )}
       </div>
       {blocked && (
