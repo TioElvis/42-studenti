@@ -14,6 +14,7 @@ import { NavTabs } from "@/components/chrome/nav-tabs";
 import { SettingsModal } from "@/components/chrome/settings-modal";
 import { UserMenu } from "@/components/chrome/user-menu";
 import { NotificationBell } from "@/components/notifications/notification-bell";
+import { PushPrompt } from "@/components/notifications/push-prompt";
 
 /**
  * The authentication gate. Unauthenticated visitors only ever see <LoginGate>;
@@ -63,6 +64,7 @@ export function AppFrame({ children }: { children: React.ReactNode }) {
           {t("footer")}
         </div>
       </footer>
+      <PushPrompt />
     </div>
   );
 }

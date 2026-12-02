@@ -441,6 +441,12 @@ const it = {
     pushStatusOn: "Notifiche browser attive",
     pushStatusOff: "Notifiche browser spente",
     pushStatusBlocked: "Notifiche browser bloccate",
+    promptTitle: "Te va de ricevé le notifiche?",
+    promptBody:
+      "Te avvisamo de nuovi post, commenti e follower, pure cor sito chiuso. Le puoi cambià quando te pare dalla campanella.",
+    promptYes: "Attiva",
+    promptNo: "No, grazie",
+    promptClose: "Chiudi",
   },
   stats: {
     bar: "CLASSIFICHE.EXE",
@@ -934,6 +940,12 @@ const en: typeof it = {
     pushStatusOn: "Browser notifications on",
     pushStatusOff: "Browser notifications off",
     pushStatusBlocked: "Browser notifications blocked",
+    promptTitle: "Want to get notifications?",
+    promptBody:
+      "We'll tell you about new posts, comments and followers, even with the site closed. You can change this anytime from the bell.",
+    promptYes: "Turn on",
+    promptNo: "No, thanks",
+    promptClose: "Close",
   },
   stats: {
     bar: "LEADERBOARDS.EXE",
