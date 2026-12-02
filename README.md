@@ -74,8 +74,9 @@ The API runs on <http://localhost:9000>. Interactive docs are at `/docs`
 | `FORTY_TWO_UID`, `FORTY_TWO_SECRET` | Credentials of your 42 application |
 | `FORTY_TWO_CALLBACK_URL` | Must match the redirect URI registered on 42 exactly |
 | `FORTY_TWO_CAMPUS_ID` | Campus allowed to log in and source of the events (42 Roma: `30`) |
-| `JWT_SECRET` | Long random string: `python -c "import secrets; print(secrets.token_urlsafe(48))"` |
-| `TOKEN_ENCRYPTION_KEY` | Fernet key that encrypts stored 42 tokens; derived from `JWT_SECRET` if empty |
+| `JWT_SECRET` | Long random string (32+ characters in production): `openssl rand -hex 32` |
+| `TOKEN_ENCRYPTION_KEY` | Fernet key that encrypts stored 42 tokens. Required in production; in development derived from `JWT_SECRET` if empty |
+| `TRUSTED_PROXY_HOPS` | Proxies in front of the API that append to `X-Forwarded-For` (Render: `1`; behind a proxied Cloudflare record: `2`). Used for per-IP rate limits |
 | `DATABASE_URL` | Runtime connection, `postgresql+asyncpg://…` (pooled, port 6543 on Supabase) |
 | `DIRECT_URL` | Direct connection used by Alembic (port 5432) |
 | `FRONTEND_URL` | Frontend origin, used for CORS and redirects |

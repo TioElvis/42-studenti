@@ -219,7 +219,7 @@ async def get_detail(session: AsyncSession, *, post_id: int, viewer_id: int) -> 
     return detail
 
 
-async def create_post(session: AsyncSession, *, author: User, data: PostCreate) -> PostOut:
+async def create_post(session: AsyncSession, *, author: User, data: PostCreate) -> PostDetail:
     post = Post(
         author_id=author.id,
         title=data.title,

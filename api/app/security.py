@@ -19,7 +19,9 @@ class TokenError(Exception):
     """Raised when a session token is missing, malformed or expired."""
 
 
-def create_access_token(settings: Settings, *, user_id: int, login: str) -> str:
+def create_access_token(
+    settings: Settings, *, user_id: int, login: str, token_version: int = 0
+) -> str:
     now = datetime.now(timezone.utc)
     payload = {
         "sub": str(user_id),
@@ -27,12 +29,20 @@ def create_access_token(settings: Settings, *, user_id: int, login: str) -> str:
         "iat": int(now.timestamp()),
         "exp": int((now + timedelta(minutes=settings.jwt_expire_minutes)).timestamp()),
         "iss": "42-studenti",
+        "tv": token_version,
     }
     return jwt.encode(payload, settings.jwt_secret, algorithm=settings.jwt_algorithm)
 
 
 def decode_access_token(settings: Settings, token: str) -> int:
     """Return the user id from a valid token, else raise ``TokenError``."""
+    return decode_claims(settings, token)[0]
+
+
+def decode_claims(settings: Settings, token: str) -> tuple[int, int]:
+    """Return ``(user_id, token_version)`` from a valid token, else raise.
+
+    Tokens issued before versions existed carry no ``tv`` and count as 0."""
     try:
         payload = jwt.decode(
             token,
@@ -46,7 +56,10 @@ def decode_access_token(settings: Settings, token: str) -> int:
     sub = payload.get("sub")
     if not sub or not str(sub).isdigit():
         raise TokenError("Token subject is missing or malformed")
-    return int(sub)
+    tv = payload.get("tv", 0)
+    if not isinstance(tv, int) or isinstance(tv, bool):
+        raise TokenError("Token version is malformed")
+    return int(sub), tv
 
 
 def set_auth_cookie(response: Response, settings: Settings, token: str) -> None:

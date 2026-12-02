@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Query, Response
+from fastapi import APIRouter, Depends, Query, Response
 
-from ..deps import CurrentUser, IntraStatsDep, SessionDep, SettingsDep
+from ..deps import CurrentUser, IntraStatsDep, LimitSearch, SessionDep, SettingsDep
 from ..intra_stats import CLUSTER_DAYS
 from ..schemas.stats import StatsOut
 from ..schemas.user import StudentPage, UserPublic
@@ -13,7 +13,7 @@ from ..services import students as students_service
 router = APIRouter(prefix="/students", tags=["students"])
 
 
-@router.get("", response_model=list[UserPublic])
+@router.get("", response_model=list[UserPublic], dependencies=[Depends(LimitSearch)])
 async def search_students(
     user: CurrentUser,
     session: SessionDep,
@@ -28,7 +28,7 @@ async def search_students(
     return results
 
 
-@router.get("/page", response_model=StudentPage)
+@router.get("/page", response_model=StudentPage, dependencies=[Depends(LimitSearch)])
 async def students_page(
     user: CurrentUser,
     session: SessionDep,

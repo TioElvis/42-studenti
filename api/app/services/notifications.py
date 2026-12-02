@@ -87,32 +87,30 @@ async def create_comment_notifications(
     post = await session.get(Post, post_id)
     if post is None:
         return []
-    notifs: list[Notification] = []
+    parent = await session.get(Comment, parent_comment_id) if parent_comment_id else None
+    # Recipients: the post author, plus the parent comment's author for a reply
+    # (once, and never the actor). One query loads both users' preferences.
+    wanted: list[tuple[int, NotificationType]] = []
     if post.author_id != actor_id:
-        author = await session.get(User, post.author_id)
-        if author is not None and author.notify_comments:
-            notifs.append(
-                Notification(
-                    recipient_id=post.author_id,
-                    actor_id=actor_id,
-                    type=NotificationType.COMMENT,
-                    post_id=post_id,
-                )
-            )
-    if parent_comment_id is not None:
-        parent = await session.get(Comment, parent_comment_id)
-        # Skip if the parent author is the actor or already notified (= post author).
-        if parent is not None and parent.author_id not in (actor_id, post.author_id):
-            pa = await session.get(User, parent.author_id)
-            if pa is not None and pa.notify_comments:
-                notifs.append(
-                    Notification(
-                        recipient_id=parent.author_id,
-                        actor_id=actor_id,
-                        type=NotificationType.REPLY,
-                        post_id=post_id,
+        wanted.append((post.author_id, NotificationType.COMMENT))
+    if parent is not None and parent.author_id not in (actor_id, post.author_id):
+        wanted.append((parent.author_id, NotificationType.REPLY))
+    notifs: list[Notification] = []
+    if wanted:
+        prefs = dict(
+            (
+                await session.execute(
+                    select(User.id, User.notify_comments).where(
+                        User.id.in_([uid for uid, _ in wanted])
                     )
                 )
+            ).all()
+        )
+        notifs = [
+            Notification(recipient_id=uid, actor_id=actor_id, type=kind, post_id=post_id)
+            for uid, kind in wanted
+            if prefs.get(uid)
+        ]
     if notifs:
         session.add_all(notifs)
         await session.commit()

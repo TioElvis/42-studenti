@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, BackgroundTasks, status
+from fastapi import APIRouter, BackgroundTasks, Depends, status
 
-from ..deps import CurrentUser, SessionDep
+from ..deps import CurrentUser, LimitComments, SessionDep
 from ..realtime import manager
 from ..schemas.comment import CommentCreate, CommentOut
 from ..services import notifications as notif_service
@@ -18,6 +18,7 @@ router = APIRouter(tags=["comments"])
     "/posts/{post_id}/comments",
     response_model=CommentOut,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(LimitComments)],
 )
 async def add_comment(
     session: SessionDep,

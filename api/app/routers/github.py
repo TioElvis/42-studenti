@@ -1,27 +1,28 @@
-"""Link a student's GitHub account and contribute files to assets/ by direct commit.
+"""Contribute files to (and delete them from) assets/ by direct commit.
 
-The link flow mirrors the 42 OAuth flow (state-cookie CSRF, server-side code
-exchange). Contributions are confined to assets/<section>/ and run with the
-student's own encrypted token — never the maintainer's.
+Every write runs with the backend's own server token and is attributed to the
+student via the commit author. Paths are confined to assets/<section>/.
 """
 
 from __future__ import annotations
 
 import base64
 import binascii
-import hmac
 import logging
-import secrets
-from urllib.parse import urlencode
 
-from fastapi import APIRouter, Depends, Request, status
+from fastapi import APIRouter
 from fastapi.exceptions import HTTPException
-from fastapi.responses import RedirectResponse
 
 from .. import github_user
 from ..deps import CurrentUser, SessionDep, SettingsDep
-from ..ratelimit import auth_rate_limiter, upload_limiter
-from ..schemas.github import ContributeIn, ContributeOut, DeleteIn, DeleteOut, GithubStatus
+from ..ratelimit import upload_limiter
+from ..schemas.github import (
+    ContributeIn,
+    ContributeOut,
+    DeleteIn,
+    DeleteOut,
+    GithubStatus,
+)
 from ..services import content as content_service
 from ..services import content_uploads, upload_guard
 from ..services.exceptions import NotFoundError
@@ -33,82 +34,15 @@ router = APIRouter(prefix="/github", tags=["github"])
 _NOT_YOURS_FILE = "'Sto file nun è tuo: solo chi l'ha caricato pò cambiallo. Usa n'artro nome."
 _NOT_YOURS_DELETE = "Pòi elimina' solo quello che hai caricato te."
 
-_AUTHORIZE_URL = "https://github.com/login/oauth/authorize"
-_STATE_COOKIE = "github_state"
 
 
 @router.get("/status", response_model=GithubStatus)
 async def status_(settings: SettingsDep, user: CurrentUser) -> GithubStatus:
-    special = settings.is_special_user(user.login)
     return GithubStatus(
         configured=settings.github_contrib_configured,
-        server_mode=settings.github_server_writes,
-        linked=bool(user.github_username),
-        username=user.github_username,
-        can_archive=special,
+        can_archive=settings.is_special_user(user.login),
         max_upload_mb=settings.max_upload_mb,
     )
-
-
-@router.get("/link", dependencies=[Depends(auth_rate_limiter)])
-async def link(settings: SettingsDep, user: CurrentUser) -> RedirectResponse:
-    if not settings.github_oauth_configured:
-        return _frontend_redirect(settings, "github=unavailable")
-    state = secrets.token_urlsafe(32)
-    params = {
-        "client_id": settings.github_oauth_client_id,
-        "redirect_uri": settings.github_oauth_callback_url,
-        "scope": "public_repo",
-        "state": state,
-    }
-    resp = RedirectResponse(
-        url=f"{_AUTHORIZE_URL}?{urlencode(params)}", status_code=status.HTTP_302_FOUND
-    )
-    resp.set_cookie(
-        key=_STATE_COOKIE,
-        value=state,
-        max_age=600,
-        httponly=True,
-        secure=settings.cookie_secure,
-        samesite="lax",
-        path="/github",
-    )
-    return resp
-
-
-@router.get("/link/callback", dependencies=[Depends(auth_rate_limiter)])
-async def link_callback(
-    request: Request,
-    settings: SettingsDep,
-    session: SessionDep,
-    user: CurrentUser,
-    code: str | None = None,
-    state: str | None = None,
-    error: str | None = None,
-) -> RedirectResponse:
-    if error or not code or not state:
-        return _frontend_redirect(settings, "github=error")
-    expected = request.cookies.get(_STATE_COOKIE)
-    if not expected or not hmac.compare_digest(expected, state):
-        return _frontend_redirect(settings, "github=error")
-    try:
-        token = await github_user.exchange_oauth_code(settings, code)
-        login = await github_user.fetch_github_login(token)
-    except (github_user.GithubAuthRequired, github_user.GithubApiError):
-        logger.warning("GitHub link failed during token/profile exchange")
-        return _frontend_redirect(settings, "github=error")
-
-    github_user.apply_github_token(user, token=token, username=login)
-    await session.commit()
-    resp = _frontend_redirect(settings, "github=linked")
-    resp.delete_cookie(_STATE_COOKIE, path="/github")
-    return resp
-
-
-@router.delete("/link", status_code=status.HTTP_204_NO_CONTENT)
-async def unlink(session: SessionDep, user: CurrentUser) -> None:
-    github_user.clear_github(user)
-    await session.commit()
 
 
 @router.post("/contribute", response_model=ContributeOut)
@@ -129,13 +63,6 @@ async def contribute(
         raise HTTPException(
             status_code=403, detail="Solo gli utenti speciali possono contribuì all'archivio."
         )
-
-    # In server-token mode the backend commits for everyone (no per-student link
-    # needed); otherwise the student must have linked their own GitHub.
-    server = settings.github_server_writes
-    student_token = github_user.github_token_of(user)
-    if not server and (not student_token or not user.github_username):
-        raise HTTPException(status_code=409, detail="Collega prima il tuo account GitHub.")
 
     try:
         if data.create_folder:
@@ -177,34 +104,22 @@ async def contribute(
 
     message = (data.message or "").strip() or None  # default Add/Update set on commit
     try:
-        if server:
-            who = user.github_username or user.login
-            url, action = await github_user.contribute_server(
-                settings=settings,
-                section=data.section,
-                rel_path=rel,
-                content_b64=content_b64,
-                message=message,
-                author_name=user.github_username or user.display_name or user.login,
-                author_login=who,
-                allow_overwrite=allow_overwrite,
-            )
-        else:
-            url, action = await github_user.contribute_direct_push(
-                settings=settings,
-                token=student_token,
-                section=data.section,
-                rel_path=rel,
-                content_b64=content_b64,
-                message=message,
-                allow_overwrite=allow_overwrite,
-            )
+        url, action = await github_user.contribute_server(
+            settings=settings,
+            section=data.section,
+            rel_path=rel,
+            content_b64=content_b64,
+            message=message,
+            author_name=user.display_name or user.login,
+            author_login=user.login,
+            allow_overwrite=allow_overwrite,
+        )
     except github_user.GithubNotOwner as exc:
         raise HTTPException(status_code=403, detail=_NOT_YOURS_FILE) from exc
     except github_user.GithubAuthRequired as exc:
         raise HTTPException(
             status_code=409,
-            detail="GitHub ha negato l'operazione (serve accesso in scrittura, o ricollega).",
+            detail="GitHub ha negato l'operazione (token del server senza accesso in scrittura).",
         ) from exc
     except github_user.GithubApiError as exc:
         raise HTTPException(status_code=502, detail=str(exc) or "GitHub ha rifiutato.") from exc
@@ -236,11 +151,6 @@ async def delete_content(
     if data.section == "archive" and not settings.is_special_user(user.login):
         raise HTTPException(status_code=403, detail="Solo gli utenti speciali possono elimina'.")
 
-    server = settings.github_server_writes
-    student_token = github_user.github_token_of(user)
-    if not server and not student_token:
-        raise HTTPException(status_code=409, detail="Collega prima il tuo account GitHub.")
-
     try:
         rel = (
             content_service.confine_folder(data.path)
@@ -257,17 +167,15 @@ async def delete_content(
         if not (data.folder or rel in owned):
             raise HTTPException(status_code=403, detail=_NOT_YOURS_DELETE)
 
-    who = user.github_username or user.login
     try:
         url, deleted = await github_user.delete_path(
             settings=settings,
-            token=None if server else student_token,
             section=data.section,
             rel_path=rel,
             folder=data.folder,
             message=(data.message or "").strip() or None,
-            author_login=who,
-            author_name=user.github_username or user.display_name or user.login,
+            author_login=user.login,
+            author_name=user.display_name or user.login,
             owned=owned,
         )
     except github_user.GithubNotOwner as exc:
@@ -277,7 +185,7 @@ async def delete_content(
     except github_user.GithubAuthRequired as exc:
         raise HTTPException(
             status_code=409,
-            detail="GitHub ha negato l'operazione (serve accesso in scrittura, o ricollega).",
+            detail="GitHub ha negato l'operazione (token del server senza accesso in scrittura).",
         ) from exc
     except github_user.GithubApiError as exc:
         raise HTTPException(status_code=502, detail=str(exc) or "GitHub ha rifiutato.") from exc
@@ -286,9 +194,3 @@ async def delete_content(
     if data.section == "material":
         await content_uploads.forget(session, section=data.section, paths=deleted)
     return DeleteOut(url=url)
-
-
-def _frontend_redirect(settings, query: str) -> RedirectResponse:
-    return RedirectResponse(
-        url=f"{settings.frontend_url}/?{query}", status_code=status.HTTP_302_FOUND
-    )

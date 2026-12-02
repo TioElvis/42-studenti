@@ -44,10 +44,8 @@ async def list_content(
     """List the files under a section (``material`` or ``archive``), with what
     the caller may delete."""
     result = await content_service.get_listing(settings, section)
-    # Deleting commits to GitHub: server token, or the student's linked account.
-    can_write = settings.github_contrib_configured and (
-        settings.github_server_writes or bool(user.github_token_enc)
-    )
+    # Deleting commits to GitHub with the server token.
+    can_write = settings.github_contrib_configured
     if can_write and section == "material":
         owned = await content_uploads.owned_paths(session, user_id=user.id, section=section)
         result = content_service.with_permissions(result, owned)

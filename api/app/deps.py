@@ -13,7 +13,15 @@ from .database import get_session
 from .intra import EventsProvider
 from .intra_stats import IntraStats
 from .models.user import User
-from .security import TokenError, decode_access_token
+from .ratelimit import (
+    FixedWindowRateLimiter,
+    comment_limiter,
+    post_limiter,
+    push_limiter,
+    search_limiter,
+    write_limiter,
+)
+from .security import TokenError, decode_claims
 from .services import users as users_service
 
 SettingsDep = Annotated[Settings, Depends(get_settings)]
@@ -36,16 +44,31 @@ async def get_current_user(
     if not token:
         raise _NOT_AUTHENTICATED
     try:
-        user_id = decode_access_token(settings, token)
+        user_id, version = decode_claims(settings, token)
     except TokenError as exc:
         raise _NOT_AUTHENTICATED from exc
     user = await users_service.get_by_id(session, user_id)
-    if user is None:
+    if user is None or user.token_version != version:
         raise _NOT_AUTHENTICATED
     return user
 
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
+
+
+def _limit_per_user(limiter: FixedWindowRateLimiter):
+    async def dependency(user: CurrentUser) -> None:
+        limiter.check_key(f"user:{user.id}")
+
+    return dependency
+
+
+# Route dependencies: ``dependencies=[Depends(...)]`` (the user is resolved once).
+LimitPosts = _limit_per_user(post_limiter)
+LimitComments = _limit_per_user(comment_limiter)
+LimitWrites = _limit_per_user(write_limiter)
+LimitSearch = _limit_per_user(search_limiter)
+LimitPush = _limit_per_user(push_limiter)
 
 
 # --- Events provider singleton (one in-process cache for the whole app) ---

@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, BackgroundTasks, Path, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Path, status
 
-from ..deps import CurrentUser, SessionDep
+from ..deps import CurrentUser, LimitWrites, SessionDep
 from ..services import follows as follows_service
 from ..services import notifications as notif_service
 from ..services import push as push_service
@@ -12,7 +12,11 @@ from ..services import push as push_service
 router = APIRouter(prefix="/users", tags=["follows"])
 
 
-@router.post("/{login}/follow", status_code=status.HTTP_204_NO_CONTENT)
+@router.post(
+    "/{login}/follow",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(LimitWrites)],
+)
 async def follow_user(
     session: SessionDep,
     user: CurrentUser,
@@ -27,7 +31,11 @@ async def follow_user(
         background.add_task(push_service.deliver, ids)
 
 
-@router.delete("/{login}/follow", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    "/{login}/follow",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(LimitWrites)],
+)
 async def unfollow_user(
     session: SessionDep,
     user: CurrentUser,

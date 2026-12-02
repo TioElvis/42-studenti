@@ -13,33 +13,45 @@ import hashlib
 import logging
 from functools import lru_cache
 
-from cryptography.fernet import Fernet, InvalidToken
+from cryptography.fernet import Fernet, InvalidToken, MultiFernet
 
 from .config import get_settings
 
 logger = logging.getLogger("app.crypto")
 
 
-def _build_fernet(token_key: str, jwt_secret: str) -> Fernet:
-    """A Fernet from ``TOKEN_ENCRYPTION_KEY`` if it's a valid key, else one
-    derived from ``JWT_SECRET``. An invalid key is a config mistake that must
-    not take login down — we warn and fall back instead of raising."""
-    key = (token_key or "").strip()
-    if key:
-        try:
-            return Fernet(key.encode())
-        except (ValueError, TypeError):
-            logger.warning(
-                "TOKEN_ENCRYPTION_KEY is not a valid Fernet key "
-                "(must be 44 url-safe base64 chars); deriving from JWT_SECRET instead."
-            )
-    # Derive a valid 32-byte urlsafe-base64 Fernet key from the JWT secret.
+def _derived(jwt_secret: str) -> Fernet:
     digest = hashlib.sha256(jwt_secret.encode()).digest()
     return Fernet(base64.urlsafe_b64encode(digest))
 
 
+def valid_fernet_key(key: str) -> bool:
+    try:
+        Fernet((key or "").strip().encode())
+    except (ValueError, TypeError):
+        return False
+    return True
+
+
+def _build_fernet(token_key: str, jwt_secret: str) -> MultiFernet:
+    """Encrypt with ``TOKEN_ENCRYPTION_KEY`` when it's a valid key, else with a
+    key derived from ``JWT_SECRET``. Decryption also accepts the derived key, so
+    tokens stored before a dedicated key was set keep working. An invalid key is
+    a config mistake that must not take login down: we warn and fall back."""
+    key = (token_key or "").strip()
+    derived = _derived(jwt_secret)
+    if key:
+        if valid_fernet_key(key):
+            return MultiFernet([Fernet(key.encode()), derived])
+        logger.warning(
+            "TOKEN_ENCRYPTION_KEY is not a valid Fernet key "
+            "(must be 44 url-safe base64 chars); deriving from JWT_SECRET instead."
+        )
+    return MultiFernet([derived])
+
+
 @lru_cache
-def _fernet() -> Fernet:
+def _fernet() -> MultiFernet:
     settings = get_settings()
     return _build_fernet(settings.token_encryption_key, settings.jwt_secret)
 

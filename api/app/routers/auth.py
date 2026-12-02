@@ -25,8 +25,14 @@ from .. import intra_user
 from ..config import FORTY_TWO_USER_AGENT
 from ..deps import SessionDep, SettingsDep
 from ..intra_user import TokenBundle
-from ..ratelimit import auth_rate_limiter
-from ..security import clear_auth_cookie, create_access_token, set_auth_cookie
+from ..ratelimit import auth_rate_limiter, client_ip
+from ..security import (
+    TokenError,
+    clear_auth_cookie,
+    create_access_token,
+    decode_claims,
+    set_auth_cookie,
+)
 from ..services import users as users_service
 from ..services.users import IntraProfile
 
@@ -41,8 +47,11 @@ STATE_COOKIE = "oauth_state"
 
 
 @router.get("/42", dependencies=[Depends(auth_rate_limiter)])
-async def login_with_42(settings: SettingsDep) -> RedirectResponse:
+async def login_with_42(request: Request, settings: SettingsDep) -> RedirectResponse:
     """Kick off the 42 OAuth flow."""
+    # Lets the maintainer check TRUSTED_PROXY_HOPS after a deploy: this must be
+    # the caller's own public IP, not a proxy's.
+    logger.info("Login started from %s (hops=%s)", client_ip(request), settings.trusted_proxy_hops)
     if not settings.forty_two_uid:
         # Misconfiguration, not a client error we want to detail.
         return _redirect_with_error(settings, "config")
@@ -106,7 +115,9 @@ async def callback(
     # Keep the 42 user token (encrypted) so we can act on 42 on their behalf.
     intra_user.apply_tokens(user, bundle)
     await session.commit()
-    jwt_token = create_access_token(settings, user_id=user.id, login=user.login)
+    jwt_token = create_access_token(
+        settings, user_id=user.id, login=user.login, token_version=user.token_version
+    )
 
     response = RedirectResponse(url=settings.frontend_url, status_code=status.HTTP_302_FOUND)
     set_auth_cookie(response, settings, jwt_token)
@@ -115,7 +126,21 @@ async def callback(
 
 
 @router.post("/logout", dependencies=[Depends(auth_rate_limiter)])
-async def logout(response: Response, settings: SettingsDep) -> dict[str, str]:
+async def logout(
+    request: Request, response: Response, settings: SettingsDep, session: SessionDep
+) -> dict[str, str]:
+    # Revoke the session server-side: a copied cookie stops working too.
+    token = request.cookies.get(settings.cookie_name)
+    if token:
+        try:
+            user_id, version = decode_claims(settings, token)
+        except TokenError:
+            pass
+        else:
+            user = await users_service.get_by_id(session, user_id)
+            if user is not None and user.token_version == version:
+                user.token_version += 1
+                await session.commit()
     clear_auth_cookie(response, settings)
     return {"detail": "A presto, regà!"}
 

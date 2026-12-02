@@ -11,8 +11,9 @@ from __future__ import annotations
 
 import asyncio
 import time
-from urllib.parse import quote
+from collections import OrderedDict
 from dataclasses import dataclass
+from urllib.parse import quote
 
 import httpx
 
@@ -101,12 +102,52 @@ _gh_tree_cache: dict[str, tuple[float, ContentList]] = {}
 _gh_lock = asyncio.Lock()
 
 
+# Small in-memory cache of file bytes (never on disk), so a popular file isn't
+# re-fetched from GitHub on every view. Bounded by total size, oldest evicted.
+_FILE_CACHE_MAX_BYTES = 32 * 1024 * 1024
+_FILE_CACHE_MAX_ITEM = 5 * 1024 * 1024
+_gh_file_cache: OrderedDict[tuple[str, str], tuple[float, bytes]] = OrderedDict()
+_gh_file_cache_bytes = 0
+
+
+def _file_cache_get(key: tuple[str, str], ttl: float) -> bytes | None:
+    global _gh_file_cache_bytes
+    hit = _gh_file_cache.get(key)
+    if hit is None:
+        return None
+    if time.monotonic() - hit[0] >= ttl:
+        del _gh_file_cache[key]
+        _gh_file_cache_bytes -= len(hit[1])
+        return None
+    _gh_file_cache.move_to_end(key)
+    return hit[1]
+
+
+def _file_cache_put(key: tuple[str, str], data: bytes) -> None:
+    global _gh_file_cache_bytes
+    if len(data) > _FILE_CACHE_MAX_ITEM:
+        return
+    old = _gh_file_cache.pop(key, None)
+    if old is not None:
+        _gh_file_cache_bytes -= len(old[1])
+    _gh_file_cache[key] = (time.monotonic(), data)
+    _gh_file_cache_bytes += len(data)
+    while _gh_file_cache_bytes > _FILE_CACHE_MAX_BYTES and _gh_file_cache:
+        _, (_, evicted) = _gh_file_cache.popitem(last=False)
+        _gh_file_cache_bytes -= len(evicted)
+
+
 def invalidate_github_cache(section: str | None = None) -> None:
-    """Drop the cached listing (used after a commit so it shows at once)."""
+    """Drop the cached listing and files (used after a commit so it shows at once)."""
+    global _gh_file_cache_bytes
     if section is None:
         _gh_tree_cache.clear()
+        _gh_file_cache.clear()
+        _gh_file_cache_bytes = 0
     else:
         _gh_tree_cache.pop(section, None)
+        for key in [k for k in _gh_file_cache if k[0] == section]:
+            _gh_file_cache_bytes -= len(_gh_file_cache.pop(key)[1])
 
 
 def _github_enabled(settings: Settings) -> bool:
@@ -237,7 +278,18 @@ async def _gh_listing(settings: Settings, section: str) -> ContentList:
         return result
 
 
-async def _gh_fetch_raw(settings: Settings, section: str, rel: str) -> bytes:
+async def _gh_fetch_raw(settings: Settings, section: str, rel: str, max_bytes: int) -> bytes:
+    """Fetch one file's bytes, refusing (404) anything over ``max_bytes`` without
+    buffering it: the declared length is checked, then the body is read in chunks
+    and abandoned once it passes the cap."""
+    ttl = getattr(settings, "github_cache_ttl", 300)
+    cache_key = (section, rel)
+    cached = _file_cache_get(cache_key, ttl)
+    if cached is not None:
+        if len(cached) > max_bytes:
+            raise NotFoundError("File too large")
+        return cached
+
     repo = settings.github_repo
     branch = getattr(settings, "github_branch", "main")
     full = f"assets/{SECTIONS[section]}/{rel}"
@@ -259,23 +311,33 @@ async def _gh_fetch_raw(settings: Settings, section: str, rel: str) -> bytes:
         params = {}
     try:
         async with httpx.AsyncClient(timeout=10.0, follow_redirects=True) as client:
-            resp = await client.get(url, headers=headers, params=params)
+            async with client.stream("GET", url, headers=headers, params=params) as resp:
+                if resp.status_code == 404:
+                    raise NotFoundError("File not found")
+                if resp.status_code != 200:
+                    raise _GitHubUnavailable()
+                declared = resp.headers.get("content-length")
+                if declared and declared.isdigit() and int(declared) > max_bytes:
+                    raise NotFoundError("File too large")
+                chunks: list[bytes] = []
+                total = 0
+                async for chunk in resp.aiter_bytes():
+                    total += len(chunk)
+                    if total > max_bytes:
+                        raise NotFoundError("File too large")
+                    chunks.append(chunk)
     except httpx.HTTPError as exc:
         raise _GitHubUnavailable() from exc
-    if resp.status_code == 404:
-        raise NotFoundError("File not found")
-    if resp.status_code != 200:
-        raise _GitHubUnavailable()
-    return resp.content
+    data = b"".join(chunks)
+    _file_cache_put(cache_key, data)
+    return data
 
 
 async def _gh_text(settings: Settings, section: str, rel: str) -> ContentFile:
     safe = _safe_rel(rel)
     if _suffix_of(safe.rsplit("/", 1)[-1]) not in _TEXT_EXT:
         raise NotFoundError("This file type can't be shown as text")
-    data = await _gh_fetch_raw(settings, section, safe)
-    if len(data) > _MAX_TEXT_BYTES:
-        raise NotFoundError("File too large to display")
+    data = await _gh_fetch_raw(settings, section, safe, _MAX_TEXT_BYTES)
     return ContentFile(
         path=safe, name=safe.rsplit("/", 1)[-1], content=data.decode("utf-8", errors="replace")
     )
@@ -283,10 +345,10 @@ async def _gh_text(settings: Settings, section: str, rel: str) -> ContentFile:
 
 async def _gh_file(settings: Settings, section: str, rel: str) -> FilePayload:
     safe = _safe_rel(rel)
-    data = await _gh_fetch_raw(settings, section, safe)
     # Anything that can be uploaded must also be downloadable.
-    if len(data) > max(_MAX_FILE_BYTES, getattr(settings, "max_upload_bytes", 0)):
-        raise NotFoundError("File too large")
+    data = await _gh_fetch_raw(
+        settings, section, safe, max(_MAX_FILE_BYTES, getattr(settings, "max_upload_bytes", 0))
+    )
     name = safe.rsplit("/", 1)[-1]
     return FilePayload(name=name, media_type=_mime_for(_suffix_of(name)), data=data)
 

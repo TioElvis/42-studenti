@@ -35,6 +35,10 @@ class Settings(BaseSettings):
     env: str = Field(default="development", alias="ENV")
     port: int = Field(default=9000, alias="PORT")
     frontend_url: str = Field(default="http://localhost:3000", alias="FRONTEND_URL")
+    # Reverse proxies in front of the app that append to X-Forwarded-For
+    # (Render = 1; Render behind a proxied Cloudflare record = 2). 0 = ignore
+    # the header and use the socket address.
+    trusted_proxy_hops: int = Field(default=1, ge=0, le=5, alias="TRUSTED_PROXY_HOPS")
 
     # --- 42 OAuth2 (Authorization Code flow, scope "public") ---
     forty_two_uid: str = Field(default="", alias="FORTY_TWO_UID")
@@ -121,17 +125,9 @@ class Settings(BaseSettings):
                 break
         return v.rstrip("/").removesuffix(".git")
 
-    # --- Optional: let students link their own GitHub to contribute to assets/ ---
-    # A GitHub OAuth App (the feature is hidden until these are set).
-    github_oauth_client_id: str = Field(default="", alias="GITHUB_OAUTH_CLIENT_ID")
-    github_oauth_secret: str = Field(default="", alias="GITHUB_OAUTH_SECRET")
-    github_oauth_callback_url: str = Field(
-        default="http://localhost:9000/github/link/callback",
-        alias="GITHUB_OAUTH_CALLBACK_URL",
-    )
     # Comma-separated 42 logins of "special users": they may contribute to and
     # delete from the ARCHIVE section. Empty = nobody. Materiale uploads are open
-    # to any linked 42 Roma student; only the uploader may replace or delete a
+    # to any 42 Roma student; only the uploader may replace or delete a
     # Materiale file (special users get no override there).
     github_special_users: str = Field(default="", alias="GITHUB_SPECIAL_USERS")
 
@@ -151,21 +147,13 @@ class Settings(BaseSettings):
         return login.lower() in self.special_users
 
     @property
-    def github_oauth_configured(self) -> bool:
-        return bool(self.github_oauth_client_id and self.github_oauth_secret)
-
-    @property
     def github_server_writes(self) -> bool:
-        """Server-token mode: the backend does reads/writes with its own token."""
+        """The backend reads and writes the assets repo with its own token."""
         return bool(self.github_repo) and bool(self.github_write_token)
 
     @property
     def github_contrib_configured(self) -> bool:
-        # Contributions need an upstream repo, plus either the server token
-        # (backend commits for everyone) or an OAuth app (per-student tokens).
-        return bool(self.github_repo) and (
-            bool(self.github_write_token) or self.github_oauth_configured
-        )
+        return self.github_server_writes
 
     @field_validator("cookie_samesite")
     @classmethod

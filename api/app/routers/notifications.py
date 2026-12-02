@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from typing import Literal
 
-from fastapi import APIRouter, Query, Response, status
+from fastapi import APIRouter, Depends, Query, Response, status
 
-from ..deps import CurrentUser, SessionDep, SettingsDep
+from ..deps import CurrentUser, LimitPush, SessionDep, SettingsDep
 from ..models.enums import NotificationType
 from ..schemas.notification import (
     NotificationPage,
@@ -78,7 +78,11 @@ async def push_key(user: CurrentUser, settings: SettingsDep) -> PushKey:
     return PushKey(public_key=settings.vapid_public_key if settings.push_configured else None)
 
 
-@router.post("/push/subscribe", status_code=status.HTTP_204_NO_CONTENT)
+@router.post(
+    "/push/subscribe",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(LimitPush)],
+)
 async def push_subscribe(session: SessionDep, user: CurrentUser, data: PushSubscriptionIn) -> None:
     await push_service.subscribe(session, user_id=user.id, data=data)
 

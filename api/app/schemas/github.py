@@ -1,4 +1,4 @@
-"""DTOs for linking GitHub and contributing files to assets/."""
+"""DTOs for contributing files to assets/."""
 
 from __future__ import annotations
 
@@ -9,9 +9,6 @@ from pydantic import BaseModel, Field
 
 class GithubStatus(BaseModel):
     configured: bool  # can anyone contribute on this deployment?
-    server_mode: bool = False  # backend commits with its own token (no linking)
-    linked: bool
-    username: str | None = None
     can_archive: bool = False  # special user: may upload to the archive section
     max_upload_mb: int  # largest file accepted by an upload (MiB)
 

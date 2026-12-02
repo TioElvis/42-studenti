@@ -8,11 +8,12 @@ and fail-fast validation of required secrets in production.
 
 from __future__ import annotations
 
+import json
 import logging
 import uuid
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request, status
+from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -20,6 +21,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from . import __version__
 from .config import Settings, get_settings
+from .crypto import valid_fernet_key
 from .routers import (
     auth,
     comments,
@@ -42,6 +44,11 @@ from .services.exceptions import (
 )
 
 logger = logging.getLogger("app")
+if not logger.handlers:  # uvicorn only configures its own loggers
+    _handler = logging.StreamHandler()
+    _handler.setFormatter(logging.Formatter("%(levelname)s:%(name)s: %(message)s"))
+    logger.addHandler(_handler)
+    logger.setLevel(logging.INFO)
 
 MAX_BODY_BYTES = 1 * 1024 * 1024  # 1 MiB
 _UPLOAD_PATH = "/github/contribute"
@@ -53,6 +60,91 @@ def _max_body_bytes(path: str, settings: Settings) -> int:
         return MAX_BODY_BYTES
     # Twice the file limit leaves room for base64 / JSON escaping of the file.
     return max(MAX_BODY_BYTES, 2 * settings.max_upload_bytes + 64 * 1024)
+
+
+class _TooLarge(BaseException):  # not Exception: FastAPI turns those into a 400
+    """Raised from ``receive`` once a request body passes its cap."""
+
+
+class RequestGuardMiddleware:
+    """Pure-ASGI guard run before routing:
+
+    * caps the request body by BYTES ACTUALLY RECEIVED (a chunked upload has no
+      ``Content-Length``, so the header alone is not enough);
+    * rejects cross-site writes: a POST/PATCH/PUT/DELETE whose ``Origin`` is
+      not the web app (browsers always send it; API clients send none).
+    """
+
+    _WRITE_METHODS = frozenset({"POST", "PATCH", "PUT", "DELETE"})
+
+    def __init__(self, app, settings: Settings) -> None:
+        self.app = app
+        self.settings = settings
+        self._allowed = {o.rstrip("/") for o in settings.cors_origins}
+
+    async def __call__(self, scope, receive, send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        headers = {k.decode("latin-1").lower(): v.decode("latin-1") for k, v in scope["headers"]}
+        limit = _max_body_bytes(scope["path"], self.settings)
+
+        if scope["method"] in self._WRITE_METHODS:
+            origin = headers.get("origin")
+            if origin is not None and origin.rstrip("/") not in self._allowed:
+                await self._reply(send, 403, "Origine non consentita.")
+                return
+
+        declared = headers.get("content-length")
+        if declared is not None:
+            try:
+                too_big = int(declared) > limit
+            except ValueError:
+                await self._reply(send, 400, "Content-Length non valido.")
+                return
+            if too_big:
+                await self._reply(send, 413, "Richiesta troppo grande.")
+                return
+
+        received = 0
+        started = False
+
+        async def counting_receive():
+            nonlocal received
+            message = await receive()
+            if message["type"] == "http.request":
+                received += len(message.get("body", b""))
+                if received > limit:
+                    raise _TooLarge
+            return message
+
+        async def tracking_send(message) -> None:
+            nonlocal started
+            if message["type"] == "http.response.start":
+                started = True
+            await send(message)
+
+        try:
+            await self.app(scope, counting_receive, tracking_send)
+        except _TooLarge:
+            if not started:
+                await self._reply(send, 413, "Richiesta troppo grande.")
+
+    @staticmethod
+    async def _reply(send, status_code: int, detail: str) -> None:
+        body = json.dumps({"detail": detail}).encode()
+        await send(
+            {
+                "type": "http.response.start",
+                "status": status_code,
+                "headers": [
+                    (b"content-type", b"application/json"),
+                    (b"content-length", str(len(body)).encode()),
+                ],
+            }
+        )
+        await send({"type": "http.response.body", "body": body})
 
 
 def _validate_production_secrets(settings: Settings) -> None:
@@ -76,6 +168,13 @@ def _validate_production_secrets(settings: Settings) -> None:
     if not settings.cookie_secure:
         raise RuntimeError("COOKIE_SECURE must be true in production")
 
+    # A short JWT secret is brute-forceable; the token key must be its own,
+    # valid Fernet key (not derived from the JWT secret).
+    if len(settings.jwt_secret) < 32:
+        raise RuntimeError("JWT_SECRET must be at least 32 characters in production")
+    if not valid_fernet_key(settings.token_encryption_key):
+        raise RuntimeError("TOKEN_ENCRYPTION_KEY must be a valid Fernet key in production")
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -83,6 +182,7 @@ async def lifespan(app: FastAPI):
     _validate_production_secrets(settings)
     if not settings.jwt_secret:
         logger.warning("JWT_SECRET is empty — set it in api/.env before issuing tokens.")
+    logger.info("TRUSTED_PROXY_HOPS=%s", settings.trusted_proxy_hops)
     yield
 
 
@@ -96,6 +196,7 @@ def create_app() -> FastAPI:
         redoc_url=None,
     )
 
+    app.add_middleware(RequestGuardMiddleware, settings=settings)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
@@ -106,19 +207,6 @@ def create_app() -> FastAPI:
 
     @app.middleware("http")
     async def _limit_and_secure(request: Request, call_next):
-        content_length = request.headers.get("content-length")
-        if content_length is not None:
-            try:
-                if int(content_length) > _max_body_bytes(request.url.path, settings):
-                    return JSONResponse(
-                        status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-                        content={"detail": "Richiesta troppo grande."},
-                    )
-            except ValueError:
-                return JSONResponse(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    content={"detail": "Content-Length non valido."},
-                )
         response = await call_next(request)
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("Referrer-Policy", "no-referrer")

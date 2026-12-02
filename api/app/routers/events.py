@@ -8,10 +8,10 @@ counted across the campus; counts update live over the WebSocket.
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Response, status
+from fastapi import APIRouter, Depends, Response, status
 from fastapi.exceptions import HTTPException
 
-from ..deps import CurrentUser, EventsProviderDep, SessionDep, SettingsDep
+from ..deps import CurrentUser, EventsProviderDep, LimitWrites, SessionDep, SettingsDep
 from ..intra import EventsUnavailableError
 from ..intra_user import IntraApiError, IntraAuthRequired
 from ..realtime import manager
@@ -85,7 +85,9 @@ async def list_attendees(
     return people
 
 
-@router.post("/{event_id}/interest", response_model=InterestState)
+@router.post(
+    "/{event_id}/interest", response_model=InterestState, dependencies=[Depends(LimitWrites)]
+)
 async def toggle_interest(
     event_id: int,
     provider: EventsProviderDep,

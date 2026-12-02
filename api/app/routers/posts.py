@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, BackgroundTasks, Query, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, status
 
-from ..deps import CurrentUser, SessionDep
+from ..deps import CurrentUser, LimitPosts, LimitWrites, SessionDep
 from ..models.enums import PostCategory, PostType
 from ..realtime import manager
 from ..schemas.post import (
@@ -47,15 +47,19 @@ async def list_posts(
     )
 
 
-@router.post("", response_model=PostDetail, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "",
+    response_model=PostDetail,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(LimitPosts)],
+)
 async def create_post(
     session: SessionDep, user: CurrentUser, data: PostCreate, background: BackgroundTasks
 ) -> PostDetail:
-    created = await posts_service.create_post(session, author=user, data=data)
-    detail = await posts_service.get_detail(session, post_id=created.id, viewer_id=user.id)
+    detail = await posts_service.create_post(session, author=user, data=data)
     await manager.broadcast("post.created", detail.model_dump(mode="json"))
     ids = await notif_service.create_post_notifications(
-        session, post_id=created.id, author_id=user.id
+        session, post_id=detail.id, author_id=user.id
     )
     background.add_task(push_service.deliver, ids)
     return detail
@@ -66,7 +70,7 @@ async def get_post(session: SessionDep, user: CurrentUser, post_id: int) -> Post
     return await posts_service.get_detail(session, post_id=post_id, viewer_id=user.id)
 
 
-@router.patch("/{post_id}", response_model=PostDetail)
+@router.patch("/{post_id}", response_model=PostDetail, dependencies=[Depends(LimitWrites)])
 async def update_post(
     session: SessionDep, user: CurrentUser, post_id: int, data: PostUpdate
 ) -> PostDetail:
@@ -82,14 +86,14 @@ async def delete_post(session: SessionDep, user: CurrentUser, post_id: int) -> N
     await manager.broadcast("post.deleted", {"id": post_id})
 
 
-@router.post("/{post_id}/like", response_model=LikeState)
+@router.post("/{post_id}/like", response_model=LikeState, dependencies=[Depends(LimitWrites)])
 async def toggle_like(session: SessionDep, user: CurrentUser, post_id: int) -> LikeState:
     state = await posts_service.toggle_like(session, post_id=post_id, user_id=user.id)
     await manager.broadcast("post.like", {"post_id": post_id, "like_count": state.like_count})
     return state
 
 
-@router.post("/{post_id}/rsvp", response_model=RsvpState)
+@router.post("/{post_id}/rsvp", response_model=RsvpState, dependencies=[Depends(LimitWrites)])
 async def toggle_rsvp(session: SessionDep, user: CurrentUser, post_id: int) -> RsvpState:
     state = await posts_service.toggle_rsvp(session, post_id=post_id, user_id=user.id)
     await manager.broadcast(
@@ -106,7 +110,9 @@ async def list_attendees(
     return await posts_service.list_attendees(session, post_id=post_id)
 
 
-@router.post("/{post_id}/poll/vote", response_model=PollState)
+@router.post(
+    "/{post_id}/poll/vote", response_model=PollState, dependencies=[Depends(LimitWrites)]
+)
 async def vote_poll(
     session: SessionDep, user: CurrentUser, post_id: int, data: PollVoteIn
 ) -> PollState:

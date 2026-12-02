@@ -137,3 +137,40 @@ def test_folder_confinement_and_keep_path():
     for bad in ["", "..", "a/../b", "/a", "a/", "a\\b", "a//b"]:
         with pytest.raises(NotFoundError):
             content_service.confine_folder(bad)
+
+
+_RAW_BIG = "https://raw.githubusercontent.com/TioElvis/42-studenti/main/assets/material/big.md"
+
+
+async def test_oversized_file_is_refused_without_full_download():
+    s = _settings()
+    declared = str(content_service._MAX_TEXT_BYTES + 1)
+    with respx.mock(assert_all_called=False) as mock:
+        mock.get(_RAW_BIG).mock(
+            return_value=HttpxResponse(200, headers={"content-length": declared}, content=b"x")
+        )
+        with pytest.raises(NotFoundError):
+            await content_service.get_text(s, "material", "big.md")
+
+
+async def test_oversized_body_without_declared_length_is_refused():
+    s = _settings()
+    body = b"x" * (content_service._MAX_TEXT_BYTES + 10)
+    with respx.mock(assert_all_called=False) as mock:
+        mock.get(_RAW_BIG).mock(return_value=HttpxResponse(200, content=body))
+        with pytest.raises(NotFoundError):
+            await content_service.get_text(s, "material", "big.md")
+
+
+async def test_file_bytes_are_cached_then_dropped_after_a_commit():
+    s = _settings()
+    with respx.mock(assert_all_called=False) as mock:
+        route = mock.get(
+            "https://raw.githubusercontent.com/TioElvis/42-studenti/main/assets/material/a.md"
+        ).mock(return_value=HttpxResponse(200, text="one"))
+        await content_service.get_file(s, "material", "a.md")
+        await content_service.get_file(s, "material", "a.md")
+        assert route.call_count == 1  # second view served from memory
+        content_service.invalidate_github_cache("material")
+        await content_service.get_file(s, "material", "a.md")
+        assert route.call_count == 2

@@ -19,8 +19,6 @@ os.environ["FORTY_TWO_CAMPUS_ID"] = "61"
 # Keep GitHub integration off in tests regardless of the maintainer's .env
 # (tests that exercise it pass their own settings object).
 os.environ["GITHUB_REPO"] = ""
-os.environ["GITHUB_OAUTH_CLIENT_ID"] = ""
-os.environ["GITHUB_OAUTH_SECRET"] = ""
 os.environ["GITHUB_WRITE_TOKEN"] = ""
 os.environ["MAX_UPLOAD_MB"] = "5"
 
@@ -33,6 +31,7 @@ from app.database import configure_engine, get_sessionmaker  # noqa: E402
 from app.deps import get_current_user  # noqa: E402
 from app.main import create_app  # noqa: E402
 from app.models import Base, User  # noqa: E402
+from app import ratelimit  # noqa: E402
 from app.ratelimit import upload_limiter  # noqa: E402
 
 get_settings.cache_clear()
@@ -46,9 +45,19 @@ class AuthContext:
 
 
 @pytest.fixture(autouse=True)
-def _reset_upload_limit():
-    """Uploads are limited per user id, which repeats across tests."""
-    upload_limiter._hits.clear()
+def _reset_rate_limits():
+    """Limits are keyed by user id / IP, which repeat across tests."""
+    for limiter in (
+        upload_limiter,
+        ratelimit.post_limiter,
+        ratelimit.comment_limiter,
+        ratelimit.write_limiter,
+        ratelimit.search_limiter,
+        ratelimit.push_limiter,
+        ratelimit._AUTH_LIMITER,
+        ratelimit._MESSAGE_LIMITER,
+    ):
+        limiter._hits.clear()
 
 
 @pytest_asyncio.fixture

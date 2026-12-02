@@ -1,8 +1,8 @@
-"""Linked-GitHub adapter: OAuth token storage (encrypted) + contributing a
-file straight to the repo's assets/ (direct commit, no PRs) on the student's behalf.
+"""Contributing files to the assets repo's ``assets/`` by direct commit (no PRs).
 
-The student's token is Fernet-encrypted at rest (``app/crypto.py``) and never
-leaves the backend. Writes are confined by the caller to ``assets/<section>/``.
+The backend commits with its own server token (``GITHUB_WRITE_TOKEN``) and
+attributes each commit to the student through the author/committer fields.
+Writes are confined by the caller to ``assets/<section>/``.
 """
 
 from __future__ import annotations
@@ -10,16 +10,13 @@ from __future__ import annotations
 import httpx
 
 from .config import Settings
-from .crypto import decrypt, encrypt
-from .models.user import User
 
 _GITHUB_API = "https://api.github.com"
-_OAUTH_TOKEN_URL = "https://github.com/login/oauth/access_token"
 _UA = "42-studenti"
 
 
 class GithubAuthRequired(Exception):
-    """The student's GitHub token is missing / invalid / lacks permission."""
+    """GitHub rejected the server token (missing / invalid / lacks permission)."""
 
 
 class GithubApiError(Exception):
@@ -30,46 +27,6 @@ class GithubNotOwner(Exception):
     """The operation would replace or delete a file the caller may not touch."""
 
 
-# --- token storage ----------------------------------------------------------
-
-
-def apply_github_token(user: User, *, token: str, username: str) -> None:
-    user.github_token_enc = encrypt(token)
-    user.github_username = username
-
-
-def clear_github(user: User) -> None:
-    user.github_token_enc = None
-    user.github_username = None
-
-
-def github_token_of(user: User) -> str | None:
-    return decrypt(user.github_token_enc) if user.github_token_enc else None
-
-
-# --- OAuth link flow ---------------------------------------------------------
-
-
-async def exchange_oauth_code(settings: Settings, code: str) -> str:
-    data = {
-        "client_id": settings.github_oauth_client_id,
-        "client_secret": settings.github_oauth_secret,
-        "code": code,
-        "redirect_uri": settings.github_oauth_callback_url,
-    }
-    try:
-        async with httpx.AsyncClient(timeout=10.0, headers={"User-Agent": _UA}) as client:
-            resp = await client.post(_OAUTH_TOKEN_URL, data=data, headers={"Accept": "application/json"})
-    except httpx.HTTPError as exc:
-        raise GithubApiError("GitHub unreachable") from exc
-    if resp.status_code != 200:
-        raise GithubApiError("GitHub token exchange failed")
-    token = resp.json().get("access_token")
-    if not isinstance(token, str) or not token:
-        raise GithubAuthRequired("GitHub did not return a token")
-    return token
-
-
 def _headers(token: str) -> dict[str, str]:
     return {
         "User-Agent": _UA,
@@ -77,22 +34,6 @@ def _headers(token: str) -> dict[str, str]:
         "Accept": "application/vnd.github+json",
         "X-GitHub-Api-Version": "2022-11-28",
     }
-
-
-async def fetch_github_login(token: str) -> str:
-    try:
-        async with httpx.AsyncClient(timeout=10.0, headers=_headers(token)) as client:
-            resp = await client.get(f"{_GITHUB_API}/user")
-    except httpx.HTTPError as exc:
-        raise GithubApiError("GitHub unreachable") from exc
-    if resp.status_code in (401, 403):
-        raise GithubAuthRequired("GitHub token rejected")
-    if resp.status_code != 200:
-        raise GithubApiError("Couldn't read GitHub profile")
-    login = resp.json().get("login")
-    if not isinstance(login, str) or not login:
-        raise GithubApiError("GitHub profile has no login")
-    return login
 
 
 async def _commit_file(
@@ -146,32 +87,6 @@ async def _commit_file(
         (data.get("commit") or {}).get("html_url")
     )
     return url or f"https://github.com/{upstream}/blob/{base}/{full_path}", action
-
-
-async def contribute_direct_push(
-    *,
-    settings: Settings,
-    token: str,
-    section: str,
-    rel_path: str,
-    content_b64: str,
-    message: str | None = None,
-    allow_overwrite: bool = True,
-) -> tuple[str, str]:
-    """Commit with the student's own token (needs repo write access)."""
-    async with httpx.AsyncClient(
-        base_url=_GITHUB_API, timeout=20.0, headers=_headers(token)
-    ) as client:
-        return await _commit_file(
-            client,
-            upstream=settings.github_repo,
-            base=settings.github_branch,
-            section=section,
-            rel_path=rel_path,
-            content_b64=content_b64,
-            message=message,
-            allow_overwrite=allow_overwrite,
-        )
 
 
 async def contribute_server(
@@ -337,7 +252,6 @@ async def _delete_folder(
 async def delete_path(
     *,
     settings: Settings,
-    token: str | None,
     section: str,
     rel_path: str,
     folder: bool,
@@ -346,16 +260,14 @@ async def delete_path(
     author_name: str | None = None,
     owned: set[str] | None = None,
 ) -> tuple[str, list[str]]:
-    """Delete a file or folder with the server token (when ``token`` is None and
-    server mode is on) or the student's own token. Returns the commit URL and the deleted paths.
-    ``owned`` limits a folder delete (a single file is checked by the caller)."""
-    server = token is None
-    bearer = settings.github_write_token if server else token
-    author = _author_of(author_login, author_name) if server and author_login else None
+    """Delete a file or folder with the server token. Returns the commit URL and
+    the deleted paths. ``owned`` limits a folder delete (a single file is checked
+    by the caller)."""
+    author = _author_of(author_login, author_name) if author_login else None
     extra = {"owned": owned} if folder else {}
     fn = _delete_folder if folder else _delete_file
     async with httpx.AsyncClient(
-        base_url=_GITHUB_API, timeout=30.0, headers=_headers(bearer or "")
+        base_url=_GITHUB_API, timeout=30.0, headers=_headers(settings.github_write_token)
     ) as client:
         return await fn(
             client,

@@ -4,7 +4,7 @@ A single :class:`ConnectionManager` keeps the set of open sockets and broadcasts
 JSON events to all of them. Routers publish events after a successful mutation
 (presentation concern), so the service layer stays transport-agnostic.
 
-This is a single-process broadcaster. For multi-worker / horizontal scaling,
+This is a single-process broadcaster (Render free tier runs one instance). For multi-worker / horizontal scaling,
 swap it for a shared pub/sub (e.g. Redis) behind the same `broadcast` call.
 """
 
@@ -20,35 +20,43 @@ from fastapi import WebSocket
 logger = logging.getLogger("app.realtime")
 
 
+# Open sockets allowed per student (several tabs/devices) and the longest a
+# single client may stall a broadcast before it is dropped.
+MAX_CONNECTIONS_PER_USER = 5
+_SEND_TIMEOUT = 5.0
+
+
 class ConnectionManager:
     def __init__(self) -> None:
-        self._active: set[WebSocket] = set()
-        self._lock = asyncio.Lock()
+        self._active: dict[WebSocket, int] = {}  # socket -> user id
 
-    async def connect(self, websocket: WebSocket) -> None:
+    async def connect(self, websocket: WebSocket, user_id: int) -> bool:
+        """Accept the socket; ``False`` (not accepted) over the per-user cap."""
+        if sum(1 for u in self._active.values() if u == user_id) >= MAX_CONNECTIONS_PER_USER:
+            return False
         await websocket.accept()
-        async with self._lock:
-            self._active.add(websocket)
+        self._active[websocket] = user_id
+        return True
 
     async def disconnect(self, websocket: WebSocket) -> None:
-        async with self._lock:
-            self._active.discard(websocket)
+        self._active.pop(websocket, None)
 
     async def broadcast(self, event_type: str, data: dict[str, Any]) -> None:
-        """Send one event to every connected client; prune dead sockets."""
+        """Send one event to every connected client in parallel; a client that
+        errors or stalls past the timeout is dropped instead of delaying the rest."""
         payload = json.dumps({"type": event_type, "data": data}, default=str)
-        async with self._lock:
-            targets = list(self._active)
-        dead: list[WebSocket] = []
-        for ws in targets:
+        targets = list(self._active)
+
+        async def _send(ws: WebSocket) -> WebSocket | None:
             try:
-                await ws.send_text(payload)
+                await asyncio.wait_for(ws.send_text(payload), timeout=_SEND_TIMEOUT)
             except Exception:  # noqa: BLE001 - any send failure means the socket is gone
-                dead.append(ws)
-        if dead:
-            async with self._lock:
-                for ws in dead:
-                    self._active.discard(ws)
+                return ws
+            return None
+
+        for dead in await asyncio.gather(*(_send(ws) for ws in targets)):
+            if dead is not None:
+                self._active.pop(dead, None)
 
 
 # Process-wide singleton used by the routers.
