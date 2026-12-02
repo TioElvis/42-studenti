@@ -8,6 +8,8 @@ slang (romanesco)**. Monorepo: FastAPI backend (`api/`), Next.js frontend
 > `.claude/skills/`: fastapi-endpoint, alembic-migration, web-theme-component,
 > vendor-42api-regen.
 
+Production: web `https://42studenti.it`, API `https://api.42studenti.it` (same-site).
+
 ## Layout
 
 ```

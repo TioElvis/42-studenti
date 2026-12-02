@@ -84,6 +84,11 @@ The API runs on <http://localhost:9000>. Interactive docs are at `/docs`
 | `GITHUB_SPECIAL_USERS` | Comma-separated 42 logins allowed to upload to and delete from Archivio |
 | `MAX_UPLOAD_MB` | Largest file accepted by Materiale and Archivio uploads, in MiB (`1`-`50`, default `5`) |
 
+> **Production domains.** Web: `https://42studenti.it`, API: `https://api.42studenti.it`.
+> Set `FRONTEND_URL=https://42studenti.it`, `FORTY_TWO_CALLBACK_URL=https://api.42studenti.it/auth/42/callback`
+> and `COOKIE_SECURE=true` on the API, and `NEXT_PUBLIC_API_URL` / `NEXT_PUBLIC_SITE_URL` on the web
+> build. Register the callback URL on the 42 application too.
+
 > Do not add `?pgbouncer=true` to the database URL. The app detects the Supabase
 > pooler by itself.
 
