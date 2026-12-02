@@ -85,11 +85,6 @@ export function loginUrl(): string {
   return `${API_BASE}/auth/42`;
 }
 
-/** Absolute URL to begin linking a GitHub account (full-page navigation). */
-export function githubLinkUrl(): string {
-  return `${API_BASE}/github/link`;
-}
-
 export const api = {
   // A hung connection to a sleeping API must not block forever: abort after 25 s
   // (the caller then treats it like "API waking up").
@@ -229,7 +224,6 @@ export const api = {
     }),
 
   githubStatus: () => request<GithubStatus>("/github/status"),
-  unlinkGithub: () => request<void>("/github/link", { method: "DELETE" }),
   /** Delete a file, or a whole folder (one commit). Materiale: only what you
    * added; Archivio: special users. */
   deleteContent: (body: {

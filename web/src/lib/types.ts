@@ -204,9 +204,6 @@ export interface ContentFile {
 
 export interface GithubStatus {
   configured: boolean;
-  server_mode: boolean;
-  linked: boolean;
-  username: string | null;
   can_archive: boolean; // special user: may upload to the archive
   max_upload_mb: number; // largest file accepted by an upload (MiB)
 }

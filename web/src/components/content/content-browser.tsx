@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import dynamic from "next/dynamic";
 import {
   ChevronDown,
   ChevronRight,
@@ -23,7 +24,6 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ContributeModal } from "./contribute-modal";
 import { DeleteConfirm } from "./delete-confirm";
-import { MarkdownView } from "./markdown-view";
 import { cn } from "@/lib/utils";
 import { api, ApiError } from "@/lib/api";
 import { useI18n } from "@/providers/i18n-provider";
@@ -34,6 +34,12 @@ import type {
   ContentSection,
   GithubStatus,
 } from "@/lib/types";
+
+// react-markdown + remark-gfm are heavy and only needed to read a .md file.
+const MarkdownView = dynamic(() => import("./markdown-view").then((m) => m.MarkdownView), {
+  ssr: false,
+  loading: () => <Skeleton className="h-40 w-full" />,
+});
 
 const ICON: Record<ContentKind, typeof File> = {
   text: FileText,
@@ -191,7 +197,6 @@ export function ContentBrowser({
   );
   const canContribute =
     !!gh?.configured &&
-    (gh.server_mode || gh.linked) &&
     (section === "material" || !!gh.can_archive);
   const hasAny = tree.files.length > 0 || tree.folders.length > 0;
 

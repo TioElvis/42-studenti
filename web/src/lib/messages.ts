@@ -392,13 +392,6 @@ const it = {
     follow: "Segui",
     unfollow: "Non seguì più",
   },
-  profileGithub: {
-    title: "Account GitHub",
-    linkedAs: "Collegato come @{name}",
-    notLinked: "Non collegato — collega pe' contribuì ai materiali.",
-    link: "Collega GitHub",
-    unlink: "Scollega",
-  },
   notifications: {
     title: "Notifiche",
     bar: "NOTIFICHE.EXE",
@@ -884,13 +877,6 @@ const en: typeof it = {
     following: "Following",
     follow: "Follow",
     unfollow: "Unfollow",
-  },
-  profileGithub: {
-    title: "GitHub account",
-    linkedAs: "Linked as @{name}",
-    notLinked: "Not linked — connect to contribute materials.",
-    link: "Connect GitHub",
-    unlink: "Disconnect",
   },
   notifications: {
     title: "Notifications",
