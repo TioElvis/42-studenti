@@ -80,7 +80,7 @@ limited to `GITHUB_SPECIAL_USERS` (42 logins). All enforced server-side.
 ## Feature changelog (always)
 
 Whenever a new user-facing feature is added, changed or removed, also update
-BOTH `assets/archive/subject.en.txt` and `assets/archive/subject.it.txt` in the
+BOTH `assets/archive/subject.en.md` and `assets/archive/subject.it.md` in the
 private repo `~/Projects/42-studenti-assets` (the "what the app can do" overview):
 edit the matching section in each, keep them in sync, commit there, and do it in
 the same piece of work as the feature.

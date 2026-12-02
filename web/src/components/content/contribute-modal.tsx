@@ -6,8 +6,7 @@ import { Upload } from "lucide-react";
 
 import { DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Input, Textarea } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
+import { Input } from "@/components/ui/input";
 import { api, ApiError } from "@/lib/api";
 import { useI18n } from "@/providers/i18n-provider";
 import type { ContentSection, ContributeResult } from "@/lib/types";
@@ -57,11 +56,9 @@ export function ContributeModal({
 }) {
   const { t } = useI18n();
   const isFolderIntent = intent === "folder";
-  const [mode, setMode] = React.useState<"text" | "file">("text");
   const [folder, setFolder] = React.useState("");
   const [newFolder, setNewFolder] = React.useState("");
   const [filename, setFilename] = React.useState("");
-  const [text, setText] = React.useState("");
   const [b64, setB64] = React.useState("");
   const [message, setMessage] = React.useState("");
   const [submitting, setSubmitting] = React.useState(false);
@@ -70,11 +67,9 @@ export function ContributeModal({
 
   React.useEffect(() => {
     if (open) {
-      setMode("text");
       setFolder(initialFolder);
       setNewFolder("");
       setFilename("");
-      setText("");
       setB64("");
       setMessage("");
       setError(null);
@@ -117,15 +112,7 @@ export function ContributeModal({
         return;
       }
     } else {
-      if (!name) {
-        setError(t("contribute.errName"));
-        return;
-      }
-      if (mode === "text" && !text.trim()) {
-        setError(t("contribute.errContent"));
-        return;
-      }
-      if (mode === "file" && !b64) {
+      if (!name || !b64) {
         setError(t("contribute.errFile"));
         return;
       }
@@ -144,8 +131,8 @@ export function ContributeModal({
           : {
               section,
               path,
-              content: mode === "text" ? text : b64,
-              encoding: mode === "text" ? "utf-8" : "base64",
+              content: b64,
+              encoding: "base64",
               message: message.trim() || null,
             },
       );
@@ -158,13 +145,6 @@ export function ContributeModal({
     }
   }
 
-  const chip = (active: boolean) =>
-    cn(
-      "border px-2.5 py-1 font-mono text-xs transition-colors rounded-[var(--radius-button)]",
-      active
-        ? "border-[var(--ring)] bg-[var(--surface-2)]"
-        : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text)]",
-    );
   const label = "mb-1 block font-mono text-xs text-[var(--text-muted)]";
   const note = "mt-1 font-mono text-[11px] text-[var(--text-muted)]";
 
@@ -206,27 +186,6 @@ export function ContributeModal({
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-            {!isFolderIntent && (
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => setMode("text")}
-                  aria-pressed={mode === "text"}
-                  className={chip(mode === "text")}
-                >
-                  {t("contribute.modeText")}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMode("file")}
-                  aria-pressed={mode === "file"}
-                  className={chip(mode === "file")}
-                >
-                  {t("contribute.modeFile")}
-                </button>
-              </div>
-            )}
-
             <div>
               <label className={label} htmlFor="contribute-folder">
                 {t("contribute.folderLabel")}
@@ -266,41 +225,19 @@ export function ContributeModal({
               </p>
             </div>
 
-            {!isFolderIntent &&
-              (mode === "text" ? (
-                <>
-                  <div>
-                    <label className={label}>{t("contribute.filenameLabel")}</label>
-                    <Input
-                      value={filename}
-                      onChange={(e) => setFilename(e.target.value)}
-                      placeholder={t("contribute.filenamePlaceholder")}
-                      maxLength={120}
-                    />
-                  </div>
-                  <div>
-                    <label className={label}>{t("contribute.contentLabel")}</label>
-                    <Textarea
-                      value={text}
-                      onChange={(e) => setText(e.target.value)}
-                      rows={8}
-                      placeholder={t("contribute.contentPlaceholder")}
-                    />
-                  </div>
-                </>
-              ) : (
-                <div>
-                  <label className={label}>{t("contribute.fileLabel")}</label>
-                  <label className="flex cursor-pointer items-center gap-2 border border-dashed border-[var(--border)] bg-[var(--surface)] px-3 py-3 font-mono text-xs hover:bg-[var(--surface-2)] rounded-[var(--radius-input)]">
-                    <Upload className="h-4 w-4" />
-                    <span className="truncate">{filename || t("contribute.fileLabel")}</span>
-                    <input type="file" onChange={onFile} className="sr-only" />
-                  </label>
-                  {maxUploadMb && (
-                    <p className={note}>{t("contribute.maxSize", { max: maxUploadMb })}</p>
-                  )}
-                </div>
-              ))}
+            {!isFolderIntent && (
+              <div>
+                <label className={label}>{t("contribute.fileLabel")}</label>
+                <label className="flex cursor-pointer items-center gap-2 border border-dashed border-[var(--border)] bg-[var(--surface)] px-3 py-3 font-mono text-xs hover:bg-[var(--surface-2)] rounded-[var(--radius-input)]">
+                  <Upload className="h-4 w-4" />
+                  <span className="truncate">{filename || t("contribute.fileLabel")}</span>
+                  <input type="file" onChange={onFile} className="sr-only" />
+                </label>
+                {maxUploadMb && (
+                  <p className={note}>{t("contribute.maxSize", { max: maxUploadMb })}</p>
+                )}
+              </div>
+            )}
 
             {willUpdate && (
               <p className="border border-[var(--border)] bg-[var(--surface-2)] px-2 py-1.5 font-mono text-xs rounded-[var(--radius-inner)]">
