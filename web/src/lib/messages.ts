@@ -297,6 +297,8 @@ const it = {
   content: {
     empty: "Ancora nessun file qui. Aggiungili su GitHub sotto assets/.",
     pick: "Scegli un file da vedé.",
+    viewPreview: "Anteprima",
+    viewSource: "Sorgente",
     loading: "Carico…",
     error: "Nun riesco a caricà 'sto file.",
     listError: "Nun riesco a caricà la lista dei file.",
@@ -788,6 +790,8 @@ const en: typeof it = {
   content: {
     empty: "No files here yet. Add them on GitHub under assets/.",
     pick: "Pick a file to view.",
+    viewPreview: "Preview",
+    viewSource: "Source",
     loading: "Loading…",
     error: "Couldn't load this file.",
     listError: "Couldn't load the file list.",

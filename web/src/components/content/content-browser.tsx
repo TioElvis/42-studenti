@@ -23,6 +23,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ContributeModal } from "./contribute-modal";
 import { DeleteConfirm } from "./delete-confirm";
+import { MarkdownView } from "./markdown-view";
 import { cn } from "@/lib/utils";
 import { api, ApiError } from "@/lib/api";
 import { useI18n } from "@/providers/i18n-provider";
@@ -102,6 +103,9 @@ export function ContentBrowser({
   const [collapsed, setCollapsed] = React.useState<ReadonlySet<string>>(new Set());
   const [listError, setListError] = React.useState<string | null>(null);
   const [selected, setSelected] = React.useState<ContentEntry | null>(null);
+  // Markdown files render formatted by default; this flips to the raw source.
+  const [showSource, setShowSource] = React.useState(false);
+  const isMarkdown = selected?.kind === "text" && /\.(md|markdown)$/i.test(selected.name);
   const [file, setFile] = React.useState<ContentFile | null>(null);
   const [fileError, setFileError] = React.useState<string | null>(null);
   const [loadingFile, setLoadingFile] = React.useState(false);
@@ -154,6 +158,7 @@ export function ContentBrowser({
   const open = React.useCallback(
     (entry: ContentEntry) => {
       setSelected(entry);
+      setShowSource(false);
       setFile(null);
       setFileError(null);
       if (entry.kind !== "text") return; // non-text renders from its URL directly
@@ -378,6 +383,16 @@ export function ContentBrowser({
                       <Trash2 className="h-4 w-4" /> {t("common.delete")}
                     </Button>
                   )}
+                  {isMarkdown && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      aria-pressed={showSource}
+                      onClick={() => setShowSource((v) => !v)}
+                    >
+                      {showSource ? t("content.viewPreview") : t("content.viewSource")}
+                    </Button>
+                  )}
                   {selected.kind !== "text" && (
                     <Button asChild size="sm" variant="outline">
                       <a
@@ -399,9 +414,13 @@ export function ContentBrowser({
                       {fileError}
                     </p>
                   ) : file ? (
-                    <pre className="overflow-x-auto whitespace-pre-wrap break-words border border-[var(--border-subtle)] bg-[var(--surface-sunken)] p-3 font-mono text-sm leading-relaxed rounded-[var(--radius-inner)]">
-                      {file.content}
-                    </pre>
+                    isMarkdown && !showSource ? (
+                      <MarkdownView source={file.content} section={section} />
+                    ) : (
+                      <pre className="overflow-x-auto whitespace-pre-wrap break-words border border-[var(--border-subtle)] bg-[var(--surface-sunken)] p-3 font-mono text-sm leading-relaxed rounded-[var(--radius-inner)]">
+                        {file.content}
+                      </pre>
+                    )
                   ) : null)}
 
                 {selected.kind === "image" && (
