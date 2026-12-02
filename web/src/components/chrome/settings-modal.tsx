@@ -42,6 +42,12 @@ const OPTIONS: ThemeOption[] = [
     subKey: "settings.hackerModernSub",
     swatches: ["#090b0d", "#00ff88", "#e63946", "#00e5ff", "#ffb703"],
   },
+  {
+    id: "42-intra",
+    name: "42 Intra",
+    subKey: "settings.intraSub",
+    swatches: ["#fafafa", "#00babc", "#4e5566", "#b11e23", "#18181b"],
+  },
 ];
 
 export function SettingsModal({ compact = false }: { compact?: boolean }) {

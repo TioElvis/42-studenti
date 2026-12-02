@@ -20,7 +20,7 @@ api/            FastAPI + async SQLAlchemy + Alembic + vendored 42 client
 web/            Next.js 15 App Router + TS + Tailwind v4 + shadcn-style UI
   src/app/      routes: / (Bacheca), /eventi, /club
   src/components, src/lib, src/providers
-assets/         classic/hacker/classic-modern/hacker-modern .html, rome-pixel.png (design source)
+assets/         classic/hacker/classic-modern/hacker-modern/42-intra .html, rome-pixel.png (design source)
 ```
 
 ## Commands
@@ -58,7 +58,7 @@ Never hand-edit `api/vendor/42api/src/intra42/_sync/` (generated). Edit
   The API may be asleep (free hosting): on a network error, 502/503/504 or a
   slow `/me` the app shows `WakeScreen` and polls `GET /health` until it answers.
 - **Secrets** only from env (`app/config.py`). Never hardcode; never commit `.env`.
-- **Themes.** `classic`, `hacker`, `classic-modern`, `hacker-modern` share layout and
+- **Themes.** `classic`, `hacker`, `classic-modern`, `hacker-modern`, `42-intra` share layout and
   semantic CSS token *names*; only values swap under `[data-theme=...]` in
   `web/src/app/globals.css`. Palettes come from `assets/`.
 - **Types.** TypeScript `strict` + `noUncheckedIndexedAccess`; Python type hints.

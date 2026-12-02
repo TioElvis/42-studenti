@@ -148,7 +148,7 @@ everything inside). Archivio uploads and deletions are limited to
 
 ### Themes
 
-`classic`, `hacker`, `classic-modern` and `hacker-modern` share the same layout and
+`classic`, `hacker`, `classic-modern`, `hacker-modern` and `42-intra` share the same layout and
 CSS token names; only the values change, in `web/src/app/globals.css`. Themes only
 change the visuals: the texts are the same in all of them. The theme and language
 are chosen in the settings window.

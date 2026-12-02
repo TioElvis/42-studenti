@@ -65,6 +65,7 @@ const it = {
     hackerSub: "Terminale CRT, fosforo verde",
     classicModernSub: "Il Classico Romano, in versione moderna e morbida",
     hackerModernSub: "Lo SPQR Hacker moderno, vetro e verde fosforo",
+    intraSub: "Lo stile dell'Intra 42, chiaro e piatto, col turchese",
   },
   userMenu: { logout: "Esci" },
   login: {
@@ -558,6 +559,7 @@ const en: typeof it = {
     hackerSub: "CRT terminal, green phosphor",
     classicModernSub: "Classico Romano, soft and modern",
     hackerModernSub: "SPQR Hacker, modern glass and phosphor green",
+    intraSub: "The 42 Intra look, light and flat, with teal",
   },
   userMenu: { logout: "Log out" },
   login: {

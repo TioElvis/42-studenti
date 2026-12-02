@@ -1,6 +1,7 @@
 /* 42 Studenti — unified design system with swappable themes.
  *
- * Classic & Hacker (90s retro) + Classic Modern & Hacker Modern (soft, rounded).
+ * Classic & Hacker (90s retro) + Classic Modern & Hacker Modern (soft, rounded)
+ * + 42 Intra (flat, teal).
  * All themes share the SAME layout, window chrome and semantic token NAMES;
  * switching theme only remaps these CSS custom properties (see the [data-theme="..."]
  * blocks) — never the structure. Palettes are lifted verbatim from the
@@ -175,6 +176,47 @@
 }
 
 /* ---------------------------------------------------------------------------
+ * THEME E — 42 Intra. From assets/42-intra.html. Flat light canvas, white
+ * cards, Intra teal accent, square 2px/4px corners. Inter replaces the
+ * Typekit fonts of the reference.
+ * ------------------------------------------------------------------------- */
+[data-theme="42-intra"] {
+  --bg: #fafafa;
+  --surface: #ffffff;
+  --surface-2: #f4f4f5;
+  --surface-sunken: #f4f4f5;
+  --text: #18181b;
+  --text-muted: #71717a;
+  --primary: #00babc;
+  --primary-hover: #009799;
+  --primary-fg: #ffffff;
+  --border: #e4e4e7;
+  --border-subtle: #ececef;
+  --ring: #00babc;
+  --status-online: #2e8b57;
+  --shadow: rgba(0, 0, 0, 0.05);
+  --ribbon-bg: #4e5566;
+  --ribbon-fg: #ffffff;
+
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --font-display: "Inter", system-ui, sans-serif;
+  --body-font: var(--font-sans);
+  --grid-color: transparent;
+  --grid-size: 24px;
+  --scanline-opacity: 0;
+  --glow: 0 0 0 3px rgba(46, 139, 87, 0.18);
+
+  --cat-studio-bg: rgba(0, 186, 188, 0.1);  --cat-studio-fg: #007b7d;
+  --cat-cerco_team-bg: rgba(177, 30, 35, 0.1); --cat-cerco_team-fg: #b11e23;
+  --cat-evento_casuale-bg: #fdf1d3; --cat-evento_casuale-fg: #7a5a0c;
+  --cat-vita_romana-bg: #e4e9f5; --cat-vita_romana-fg: #2d4a8a;
+  --cat-mercatino-bg: #ece4f5;   --cat-mercatino-fg: #5b2d8a;
+  --cat-off_topic-bg: #f4f4f5;   --cat-off_topic-fg: #52525b;
+  --cat-border: var(--border-subtle);
+}
+
+/* ---------------------------------------------------------------------------
  * Structural tokens — geometry, elevation and typography. Retro look:
  * 0px corners + hard offset shadows + diagonal lift. Components read these.
  * ------------------------------------------------------------------------- */
@@ -225,6 +267,29 @@
   --notice-bg: linear-gradient(180deg, #f7e6b0 0%, #fcfbf7 100%);
   --notice-fg: #5c4510;
   --notice-border: rgba(92, 69, 16, 0.2);
+}
+
+[data-theme="42-intra"] {
+  --radius-card: 4px;
+  --radius-inner: 2px;
+  --radius-button: 2px;
+  --radius-input: 2px;
+  --radius-pill: 2px;
+  --radius-avatar: 2px;
+  --elev-sm: 0 2px 8px rgba(0, 0, 0, 0.05);
+  --elev-md: 0 2px 8px rgba(0, 0, 0, 0.05);
+  --elev-lg: 0 8px 24px rgba(0, 0, 0, 0.08);
+  --elev-lift: 0 4px 12px rgba(0, 0, 0, 0.08);
+  --lift-x: 0px;
+  --lift-y: -1px;
+  --body-gradient: none;
+  --tracking: normal;
+  --tracking-tight: normal;
+  --bar-weight: 700;
+  --font-ui: var(--font-sans);
+  --notice-bg: var(--surface-2);
+  --notice-fg: var(--text);
+  --notice-border: var(--border);
 }
 
 [data-theme="hacker-modern"] {

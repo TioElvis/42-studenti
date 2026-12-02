@@ -17,6 +17,7 @@ export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   applicationName: "42 Studenti",
+  icons: { icon: "/favicon.ico" },
   keywords: ["42 Studenti", "42 Roma", "studenti 42 Roma", "eventi 42 Roma", "peer learning"],
   openGraph: {
     type: "website",
