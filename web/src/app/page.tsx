@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { Hero } from "@/components/chrome/hero";
 import { Feed } from "@/components/bacheca/feed";
+import { OG_IMAGES, SITE_URL } from "@/lib/site";
 
 /**
  * A shared post link (/?post=<id>) gets its own preview text. Posts are
@@ -19,13 +20,21 @@ export async function generateMetadata({
   const title = "Un messaggio su 42 Studenti";
   const description =
     "Qualcuno ha condiviso un messaggio dalla Bacheca de 42 Roma. Accedi co' 42 e dai 'n'occhiata.";
-  const url = `/?post=${id}`;
+  const url = `${SITE_URL}/?post=${id}`;
   return {
     title,
     description,
     alternates: { canonical: url },
-    openGraph: { title, description, url },
-    twitter: { title, description },
+    openGraph: {
+      type: "website",
+      locale: "it_IT",
+      siteName: "42 Studenti",
+      title,
+      description,
+      url,
+      images: OG_IMAGES,
+    },
+    twitter: { card: "summary_large_image", title, description, images: [OG_IMAGES[0]!.url] },
   };
 }
 

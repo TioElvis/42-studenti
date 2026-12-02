@@ -6,7 +6,7 @@ import { I18nProvider } from "@/providers/i18n-provider";
 import { AuthProvider } from "@/providers/auth-provider";
 import { RealtimeProvider } from "@/providers/realtime";
 import { AppFrame } from "@/components/app-frame";
-import { SITE_URL } from "@/lib/site";
+import { OG_IMAGES, SITE_URL } from "@/lib/site";
 
 const TITLE = "42 Studenti — Il portale degli studenti di 42 Roma";
 const DESCRIPTION =
@@ -25,13 +25,9 @@ export const metadata: Metadata = {
     siteName: "42 Studenti",
     title: TITLE,
     description: DESCRIPTION,
-    // Wide card first (WhatsApp/LinkedIn/X pick it); square one for thumbnails.
-    images: [
-      { url: "/og.jpg", width: 1200, height: 630, alt: "42 Studenti — il portale degli studenti di 42 Roma" },
-      { url: "/og-square.jpg", width: 800, height: 800, alt: "42 Studenti" },
-    ],
+    images: OG_IMAGES,
   },
-  twitter: { card: "summary_large_image", images: ["/og.jpg"] },
+  twitter: { card: "summary_large_image", images: [OG_IMAGES[0]!.url] },
 };
 
 export const viewport: Viewport = {
