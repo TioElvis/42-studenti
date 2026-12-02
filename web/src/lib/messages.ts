@@ -122,6 +122,8 @@ const it = {
   post: {
     sondaggioBadge: "Sondaggio",
     sondaggioTitle: "Sondaggio con lista presenze",
+    share: "Condividi",
+    shareCopied: "Link copiato, mannalo 'n giro!",
   },
   postDetail: {
     title: "Messaggio",
@@ -616,6 +618,8 @@ const en: typeof it = {
   post: {
     sondaggioBadge: "Poll",
     sondaggioTitle: "Poll with an attendance list",
+    share: "Share",
+    shareCopied: "Link copied!",
   },
   postDetail: {
     title: "Message",

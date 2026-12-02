@@ -52,6 +52,28 @@ export function Feed() {
     if (raw && /^\d+$/.test(raw)) setDetailPostId(Number(raw));
   }, []);
 
+  // Keep the address bar in sync with the open post (/?post=<id>), so the URL
+  // is shareable; closing the thread restores the bare path.
+  const urlSynced = React.useRef(false);
+  React.useEffect(() => {
+    // Skip the first run so an incoming deep link isn't stripped before the
+    // mount effect above has applied it.
+    if (!urlSynced.current) {
+      urlSynced.current = true;
+      return;
+    }
+    const url = new URL(window.location.href);
+    const current = url.searchParams.get("post");
+    if (detailPostId != null) {
+      if (current === String(detailPostId)) return;
+      url.searchParams.set("post", String(detailPostId));
+    } else {
+      if (current == null) return;
+      url.searchParams.delete("post");
+    }
+    window.history.replaceState(window.history.state, "", url);
+  }, [detailPostId]);
+
   const matchesFilter = React.useCallback(
     (p: Post) =>
       (categories.size === 0 || categories.has(p.category)) &&

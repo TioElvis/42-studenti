@@ -10,6 +10,7 @@ import { CategoryBadge } from "@/components/ui/badge";
 import { LikeButton } from "./like-button";
 import { CommentList } from "./comment-list";
 import { SondaggioBox } from "./sondaggio-box";
+import { ShareButton } from "./share-button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Linkify } from "@/components/ui/linkify";
 import { relativeTime } from "@/lib/time";
@@ -238,13 +239,14 @@ export function PostDetailModal({
               </p>
             )}
 
-            <div>
+            <div className="flex flex-wrap items-center gap-2">
               <LikeButton
                 postId={detail.id}
                 liked={detail.liked_by_me}
                 count={detail.like_count}
                 onChange={handleLike}
               />
+              <ShareButton postId={detail.id} size="md" />
             </div>
 
             {detail.post_type === "sondaggio" && (

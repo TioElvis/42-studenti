@@ -8,6 +8,7 @@ import { CategoryBadge } from "@/components/ui/badge";
 import { Linkify } from "@/components/ui/linkify";
 import { LikeButton } from "./like-button";
 import { SondaggioBox } from "./sondaggio-box";
+import { ShareButton } from "./share-button";
 import { relativeTime } from "@/lib/time";
 import { useI18n } from "@/providers/i18n-provider";
 import type { LikeState, PollOption, Post, RsvpState } from "@/lib/types";
@@ -100,6 +101,7 @@ export function PostCard({
             <MessageSquare className="h-3.5 w-3.5" />
             {post.comment_count}
           </span>
+          <ShareButton postId={post.id} />
 
           {post.is_mine && (
             <span className="ml-auto flex items-center gap-1">
