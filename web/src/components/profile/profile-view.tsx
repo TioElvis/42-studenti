@@ -6,6 +6,7 @@ import { ArrowLeft } from "lucide-react";
 import { Avatar } from "@/components/chrome/avatar";
 import { Button } from "@/components/ui/button";
 import { Window, WindowBar } from "@/components/ui/card";
+import { AvatarRegenerator } from "@/components/profile/avatar-regenerator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { api, ApiError } from "@/lib/api";
@@ -158,6 +159,12 @@ export function ProfileView({ login }: { login: string }) {
               </div>
             </div>
           </Window>
+
+          {profile.is_me && (
+            <AvatarRegenerator
+              onChange={(url) => setProfile((p) => p && { ...p, avatar_url: url })}
+            />
+          )}
 
           <Window className="retro-shadow">
             <WindowBar title={t("profile.intraTitle")} />

@@ -28,7 +28,12 @@ async def _profile(session, settings, provider, viewer: User, login: str, respon
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Profilo 42 non disponibile proprio mo'. Riprova tra poco.",
         ) from exc
-    response.headers["Cache-Control"] = f"private, max-age={settings.http_cache_seconds}"
+    # Your own page must show a just-regenerated picture straight away.
+    response.headers["Cache-Control"] = (
+        "private, no-store"
+        if result.is_me
+        else f"private, max-age={settings.http_cache_seconds}"
+    )
     return result
 
 

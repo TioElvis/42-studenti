@@ -5,6 +5,7 @@
  */
 
 import type {
+  AvatarStyle,
   Comment,
   EventItem,
   InterestState,
@@ -101,6 +102,10 @@ export const api = {
       return false;
     }
   },
+  regenerateAvatar: (style: AvatarStyle) =>
+    request<UserMe>("/me/avatar", { method: "POST", body: JSON.stringify({ style }) }),
+  resetAvatar: () => request<UserMe>("/me/avatar", { method: "DELETE" }),
+
   logout: () => request<{ detail: string }>("/auth/logout", { method: "POST" }),
 
   listPosts: (

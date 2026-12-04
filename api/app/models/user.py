@@ -30,7 +30,12 @@ class User(Base, TimestampMixin):
     login: Mapped[str] = mapped_column(String(64), unique=True, index=True, nullable=False)
     email: Mapped[str | None] = mapped_column(String(255), nullable=True)
     display_name: Mapped[str | None] = mapped_column(String(128), nullable=True)
-    avatar_url: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    # The 42 photo (column ``avatar_url``), refreshed at every login.
+    intra_avatar_url: Mapped[str | None] = mapped_column(
+        "avatar_url", String(512), nullable=True
+    )
+    # A regenerated funny picture; when set it replaces the 42 photo.
+    funny_avatar_url: Mapped[str | None] = mapped_column(String(512), nullable=True)
     campus: Mapped[str | None] = mapped_column(String(128), nullable=True)
 
     # Login activity metadata: ``login_count`` bumps on every 42 OAuth callback
@@ -75,6 +80,15 @@ class User(Base, TimestampMixin):
     token_version: Mapped[int] = mapped_column(
         Integer, nullable=False, default=0, server_default="0"
     )
+
+    @property
+    def avatar_url(self) -> str | None:
+        """The picture shown to everyone."""
+        return self.funny_avatar_url or self.intra_avatar_url
+
+    @property
+    def has_funny_avatar(self) -> bool:
+        return self.funny_avatar_url is not None
 
     posts: Mapped[list["Post"]] = relationship(
         back_populates="author", cascade="all, delete-orphan"

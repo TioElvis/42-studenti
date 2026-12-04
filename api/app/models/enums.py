@@ -49,3 +49,11 @@ class PostNotify(str, enum.Enum):
     OFF = "off"
     FOLLOWED = "followed"  # only posts from people they follow
     ALL = "all"
+
+
+class AvatarStyle(str, enum.Enum):
+    """The look of a regenerated funny picture."""
+
+    MALE = "male"
+    FEMALE = "female"
+    SURPRISE = "surprise"

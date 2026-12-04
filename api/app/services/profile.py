@@ -58,7 +58,7 @@ async def get_profile(
     return ProfileOut(
         login=info.login,
         display_name=info.display_name,
-        avatar_url=info.avatar_url,
+        avatar_url=(local and local.funny_avatar_url) or info.avatar_url,
         campus=info.campus,
         is_me=is_me,
         activity=activity,

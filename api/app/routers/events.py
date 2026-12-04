@@ -66,6 +66,7 @@ async def list_events(
 async def list_attendees(
     event_id: int,
     provider: EventsProviderDep,
+    session: SessionDep,
     settings: SettingsDep,
     user: CurrentUser,
     response: Response,
@@ -82,7 +83,7 @@ async def list_attendees(
             detail="Nun riesco a legge chi è iscritto da 42, riprova tra poco.",
         ) from exc
     response.headers["Cache-Control"] = f"private, max-age={settings.http_cache_seconds}"
-    return people
+    return await events_service.with_funny_avatars(session, people)
 
 
 @router.post(

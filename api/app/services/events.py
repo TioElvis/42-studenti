@@ -11,6 +11,7 @@ from .. import intra_user
 from ..config import Settings
 from ..models.event_interest import EventInterest
 from ..models.user import User
+from ..schemas.event import EventAttendee
 
 
 async def toggle_interest(
@@ -124,3 +125,22 @@ async def interested_ids(
         )
     )
     return {int(r) for r in rows.scalars().all()}
+
+
+async def with_funny_avatars(
+    session: AsyncSession, people: list[EventAttendee]
+) -> list[EventAttendee]:
+    """Attendees come live from 42: swap in the funny pictures chosen here.
+
+    Returns copies, because the 42 list is cached and shared.
+    """
+    rows = await session.execute(
+        select(User.login, User.funny_avatar_url).where(
+            User.login.in_([p.login for p in people]), User.funny_avatar_url.is_not(None)
+        )
+    )
+    funny = {login: url for login, url in rows.all()}
+    return [
+        p.model_copy(update={"avatar_url": funny[p.login]}) if p.login in funny else p
+        for p in people
+    ]

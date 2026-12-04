@@ -31,9 +31,12 @@ export interface UserPublic {
   campus: string | null;
 }
 
+export type AvatarStyle = "male" | "female" | "surprise";
+
 export interface UserMe extends UserPublic {
   email: string | null;
   intra_id: number;
+  has_funny_avatar: boolean;
 }
 
 export interface Comment {

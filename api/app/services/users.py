@@ -38,7 +38,7 @@ async def upsert_from_intra(session: AsyncSession, profile: IntraProfile) -> Use
     user.login = profile.login
     user.email = profile.email
     user.display_name = profile.display_name
-    user.avatar_url = profile.avatar_url
+    user.intra_avatar_url = profile.avatar_url
     user.campus = profile.campus
 
     # Track login activity (42 exposes no login counter, so we keep our own).
@@ -48,6 +48,15 @@ async def upsert_from_intra(session: AsyncSession, profile: IntraProfile) -> Use
     await session.commit()
     await session.refresh(user)
     return user
+
+
+async def set_funny_avatar(session: AsyncSession, user: User, url: str | None) -> User:
+    """Set the student's funny picture; ``None`` goes back to the 42 photo."""
+    row = await session.get_one(User, user.id)
+    row.funny_avatar_url = url
+    await session.commit()
+    await session.refresh(row)
+    return row
 
 
 async def get_by_id(session: AsyncSession, user_id: int) -> User | None:
