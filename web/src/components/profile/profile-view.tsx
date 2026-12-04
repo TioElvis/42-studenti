@@ -195,7 +195,7 @@ export function ProfileView({ login }: { login: string }) {
               <WindowBar title={t("profile.projectsTitle")}>
                 <span>{profile.intra.projects.length}</span>
               </WindowBar>
-              <ul className="flex max-h-96 flex-col gap-1.5 overflow-y-auto p-3">
+              <ul className="flex flex-col gap-1.5 p-3">
                 {profile.intra.projects.map((p, i) => {
                   const s = projectStatus(p, t);
                   return (
