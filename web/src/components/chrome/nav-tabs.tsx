@@ -1,9 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
+import * as Menu from "@radix-ui/react-dropdown-menu";
+import { Check, ChevronDown } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/providers/auth-provider";
 import { useI18n } from "@/providers/i18n-provider";
 
 const TABS = [
@@ -18,29 +21,58 @@ const TABS = [
 
 export function NavTabs() {
   const pathname = usePathname();
-  const router = useRouter();
+  const { user } = useAuth();
   const { t } = useI18n();
-  const current = TABS.find((t) => t.href === pathname)?.href ?? "/";
+  // The profile entry is mobile only: from `sm` up the user menu links to it.
+  const items = [
+    ...TABS.map((tab) => ({ href: tab.href as string, label: t(tab.key) })),
+    ...(user ? [{ href: `/u/${user.login}`, label: t("nav.profile") }] : []),
+  ];
+  const current = items.find((item) => item.href === pathname);
 
   return (
     <>
-      {/* Mobile: a dropdown to switch section — avoids horizontal overflow. */}
+      {/* Mobile: a themed menu to switch section — avoids horizontal overflow. */}
       <div className="sm:hidden">
-        <label htmlFor="nav-select" className="sr-only">
-          {t("nav.section")}
-        </label>
-        <select
-          id="nav-select"
-          value={current}
-          onChange={(e) => router.push(e.target.value)}
-          className="w-full border border-[var(--border)] bg-[var(--surface)] px-3 py-2 font-mono text-sm text-[var(--text)] retro-shadow-sm rounded-[var(--radius-input)] focus-visible:outline-2 focus-visible:outline-offset-2"
-        >
-          {TABS.map((tab) => (
-            <option key={tab.href} value={tab.href}>
-              {t(tab.key)}
-            </option>
-          ))}
-        </select>
+        <Menu.Root>
+          <Menu.Trigger
+            aria-label={`${t("nav.section")}: ${current?.label ?? ""}`}
+            className="group flex w-full cursor-pointer items-center justify-between gap-2 border border-[var(--border)] bg-[var(--surface)] px-3 py-2 font-mono text-sm text-[var(--text)] retro-shadow-sm rounded-[var(--radius-input)] focus-visible:outline-2 focus-visible:outline-offset-2"
+          >
+            <span className="truncate">{current?.label ?? t("nav.section")}</span>
+            <ChevronDown
+              className="h-4 w-4 shrink-0 transition-transform group-data-[state=open]:rotate-180"
+              aria-hidden
+            />
+          </Menu.Trigger>
+          <Menu.Portal>
+            <Menu.Content
+              sideOffset={6}
+              className="z-[60] flex max-h-[var(--radix-dropdown-menu-content-available-height)] w-[var(--radix-dropdown-menu-trigger-width)] flex-col gap-1 overflow-y-auto border border-[var(--border)] bg-[var(--surface)] p-1.5 retro-shadow-lg rounded-[var(--radius-inner)]"
+            >
+              {items.map((item) => {
+                const active = pathname === item.href;
+                return (
+                  <Menu.Item key={item.href} asChild>
+                    <Link
+                      href={item.href}
+                      aria-current={active ? "page" : undefined}
+                      className={cn(
+                        "flex cursor-pointer items-center justify-between gap-2 px-3 py-2 font-mono text-sm outline-none rounded-[var(--radius-button)]",
+                        active
+                          ? "bg-[var(--primary)] text-[var(--primary-fg)]"
+                          : "text-[var(--text)] data-[highlighted]:bg-[var(--surface-2)]",
+                      )}
+                    >
+                      {item.label}
+                      {active && <Check className="h-4 w-4 shrink-0" aria-hidden />}
+                    </Link>
+                  </Menu.Item>
+                );
+              })}
+            </Menu.Content>
+          </Menu.Portal>
+        </Menu.Root>
       </div>
 
       {/* sm and up: the retro tab row (wraps rather than overflowing). */}

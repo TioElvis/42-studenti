@@ -33,6 +33,7 @@ const it = {
     slow: "Ce sta mettenno più der solito.",
   },
   nav: {
+    profile: "Profilo",
     section: "Sezione",
     bacheca: "Bacheca",
     comunita: "Comunità",
@@ -44,7 +45,7 @@ const it = {
     archivio: "Archivio",
   },
   status: { online: "CLUSTER ONLINE" },
-  brand: { subtitle: "il portale degli studenti" },
+  brand: { subtitle: "il portale degli studenti", home: "42 Studenti: torna in Bacheca" },
   ribbon: { headline: "✦ IL PORTALE DEGLI STUDENTI DI 42 ROMA" },
   hero: {
     title: "CIAO, MONDO_",
@@ -520,6 +521,7 @@ const en: typeof it = {
     slow: "It's taking longer than usual.",
   },
   nav: {
+    profile: "Profile",
     section: "Section",
     bacheca: "Board",
     comunita: "Community",
@@ -531,7 +533,7 @@ const en: typeof it = {
     archivio: "Archive",
   },
   status: { online: "CLUSTER ONLINE" },
-  brand: { subtitle: "the students' portal" },
+  brand: { subtitle: "the students' portal", home: "42 Studenti: back to the Board" },
   ribbon: { headline: "✦ THE 42 ROMA STUDENTS' PORTAL" },
   hero: {
     title: "HELLO, WORLD_",

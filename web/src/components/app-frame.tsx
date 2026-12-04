@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 
 import { useAuth } from "@/providers/auth-provider";
 import { useI18n } from "@/providers/i18n-provider";
@@ -45,7 +46,9 @@ export function AppFrame({ children }: { children: React.ReactNode }) {
     <div className="flex min-h-screen flex-col">
       <TopRibbon />
       <header className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-3 px-4 pt-6">
-        <Brand />
+        <Link href="/" aria-label={t("brand.home")}>
+          <Brand />
+        </Link>
         <div className="flex items-center gap-2">
           <span className="hidden md:inline-flex">
             <StatusPill />

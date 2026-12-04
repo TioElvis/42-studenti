@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import { ArrowLeft } from "lucide-react";
-import { useRouter } from "next/navigation";
 
 import { Avatar } from "@/components/chrome/avatar";
 import { Button } from "@/components/ui/button";
@@ -10,6 +9,7 @@ import { Window, WindowBar } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { api, ApiError } from "@/lib/api";
+import { useGoBack } from "@/lib/use-go-back";
 import { fullDate } from "@/lib/time";
 import { useI18n } from "@/providers/i18n-provider";
 import type { Profile, ProjectInfo } from "@/lib/types";
@@ -45,7 +45,7 @@ function projectStatus(p: ProjectInfo, t: (k: string) => string): { text: string
 
 export function ProfileView({ login }: { login: string }) {
   const { t, lang } = useI18n();
-  const router = useRouter();
+  const goBack = useGoBack();
   const [profile, setProfile] = React.useState<Profile | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [following, setFollowing] = React.useState(false);
@@ -100,7 +100,7 @@ export function ProfileView({ login }: { login: string }) {
     <section className="flex flex-col gap-4">
       <button
         type="button"
-        onClick={() => router.back()}
+        onClick={goBack}
         className="inline-flex w-fit items-center gap-1 font-mono text-xs text-[var(--text-muted)] hover:text-[var(--text)]"
       >
         <ArrowLeft className="h-3.5 w-3.5" aria-hidden /> {t("profile.back")}

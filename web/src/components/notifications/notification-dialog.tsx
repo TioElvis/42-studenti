@@ -43,7 +43,11 @@ export function NotificationDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent title={t("notifications.title")} barTitle={t("notifications.bar")}>
+      <DialogContent
+        title={t("notifications.title")}
+        barTitle={t("notifications.bar")}
+        className="max-h-[min(70dvh,34rem)]"
+      >
         <div className="mb-3 flex items-center justify-between gap-2">
           {view === "list" ? (
             <div className="flex flex-wrap gap-1.5">
