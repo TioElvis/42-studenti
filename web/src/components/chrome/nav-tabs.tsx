@@ -1,5 +1,6 @@
 "use client";
 
+import { Fragment } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import * as Menu from "@radix-ui/react-dropdown-menu";
@@ -51,24 +52,27 @@ export function NavTabs() {
               sideOffset={6}
               className="z-[60] flex max-h-[var(--radix-dropdown-menu-content-available-height)] w-[var(--radix-dropdown-menu-trigger-width)] flex-col gap-1 overflow-y-auto border border-[var(--border)] bg-[var(--surface)] p-1.5 retro-shadow-lg rounded-[var(--radius-inner)]"
             >
-              {items.map((item) => {
+              {items.map((item, index) => {
                 const active = pathname === item.href;
                 return (
-                  <Menu.Item key={item.href} asChild>
-                    <Link
-                      href={item.href}
-                      aria-current={active ? "page" : undefined}
-                      className={cn(
-                        "flex cursor-pointer items-center justify-between gap-2 px-3 py-2 font-mono text-sm outline-none rounded-[var(--radius-button)]",
-                        active
-                          ? "bg-[var(--primary)] text-[var(--primary-fg)]"
-                          : "text-[var(--text)] data-[highlighted]:bg-[var(--surface-2)]",
-                      )}
-                    >
-                      {item.label}
-                      {active && <Check className="h-4 w-4 shrink-0" aria-hidden />}
-                    </Link>
-                  </Menu.Item>
+                  <Fragment key={item.href}>
+                    {index > 0 && <Menu.Separator className="h-px shrink-0 bg-[var(--border)]" />}
+                    <Menu.Item asChild>
+                      <Link
+                        href={item.href}
+                        aria-current={active ? "page" : undefined}
+                        className={cn(
+                          "flex cursor-pointer items-center justify-between gap-2 px-3 py-2 font-mono text-sm outline-none rounded-[var(--radius-button)]",
+                          active
+                            ? "bg-[var(--primary)] text-[var(--primary-fg)]"
+                            : "text-[var(--text)] data-[highlighted]:bg-[var(--surface-2)]",
+                        )}
+                      >
+                        {item.label}
+                        {active && <Check className="h-4 w-4 shrink-0" aria-hidden />}
+                      </Link>
+                    </Menu.Item>
+                  </Fragment>
                 );
               })}
             </Menu.Content>
