@@ -24,6 +24,7 @@ const it = {
     confirmBar: "CONFERMA.EXE",
   },
   boot: { connecting: "Connessione ar cluster" },
+  unofficial: "Web app non ufficiale",
   wake: {
     title: "Er server se sta svejando…",
     body: "Sto riaccenneno er cluster, n'attimo e se parte",
@@ -539,6 +540,7 @@ const en: typeof it = {
     confirmBar: "CONFIRM.EXE",
   },
   boot: { connecting: "Connecting to the cluster" },
+  unofficial: "Unofficial web app",
   wake: {
     title: "The server is waking up…",
     body: "Booting the cluster back up, just a moment",

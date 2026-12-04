@@ -8,7 +8,7 @@ import { RealtimeProvider } from "@/providers/realtime";
 import { AppFrame } from "@/components/app-frame";
 import { OG_IMAGES, SITE_URL } from "@/lib/site";
 
-const TITLE = "42 Studenti — Il portale degli studenti di 42 Roma";
+const TITLE = "42 Studenti — Il portale non ufficiale degli studenti di 42 Roma";
 const DESCRIPTION =
   "Il portale degli studenti di 42 Roma: La Bacheca, Eventi e Club. Codice, peer learning e 'na birra dopo er push. Questa non è la web app ufficiale della rete 42: è solo una web app per la community di 42 Roma.";
 

@@ -8,5 +8,5 @@ export const SITE_URL =
  * that sets them must reuse these. */
 export const OG_IMAGES = [
   { url: "/og.jpg", width: 1200, height: 630, alt: "42 Studenti — il portale degli studenti di 42 Roma (non ufficiale)" },
-  { url: "/og-square.jpg", width: 800, height: 800, alt: "42 Studenti" },
+  { url: "/og-square.jpg", width: 800, height: 800, alt: "42 Studenti (non ufficiale)" },
 ];

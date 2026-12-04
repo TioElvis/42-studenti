@@ -65,6 +65,8 @@ export function WakeScreen() {
           </Button>
         </div>
       )}
+
+      <p className="font-mono text-[11px] text-[var(--text-muted)]">{t("unofficial")}</p>
     </div>
   );
 }

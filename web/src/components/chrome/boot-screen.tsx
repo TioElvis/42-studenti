@@ -14,6 +14,7 @@ export function BootScreen() {
         {t("boot.connecting")}
         <span className="cursor-blink">_</span>
       </p>
+      <p className="font-mono text-[11px] text-[var(--text-muted)]">{t("unofficial")}</p>
     </div>
   );
 }
