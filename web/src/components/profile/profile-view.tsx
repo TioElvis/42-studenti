@@ -26,6 +26,15 @@ function Stat({ label, value }: { label: string; value: React.ReactNode }) {
   );
 }
 
+const STATUS_KEYS: Record<string, string> = {
+  in_progress: "profile.statusInProgress",
+  waiting_for_correction: "profile.statusWaiting",
+  searching_a_group: "profile.statusGroup",
+  creating_group: "profile.statusCreatingGroup",
+  waiting_to_start: "profile.statusToStart",
+  parent: "profile.statusParent",
+};
+
 function projectStatus(p: ProjectInfo, t: (k: string) => string): { text: string; cls: string } {
   if (p.status === "finished") {
     return {
@@ -33,15 +42,8 @@ function projectStatus(p: ProjectInfo, t: (k: string) => string): { text: string
       cls: p.validated === false ? "text-[var(--primary)]" : "",
     };
   }
-  const label =
-    p.status === "in_progress"
-      ? t("profile.statusInProgress")
-      : p.status === "waiting_for_correction"
-        ? t("profile.statusWaiting")
-        : p.status === "searching_a_group"
-          ? t("profile.statusGroup")
-          : p.status;
-  return { text: label, cls: "text-[var(--text-muted)]" };
+  const key = STATUS_KEYS[p.status];
+  return { text: key ? t(key) : p.status, cls: "text-[var(--text-muted)]" };
 }
 
 export function ProfileView({ login }: { login: string }) {
@@ -190,13 +192,15 @@ export function ProfileView({ login }: { login: string }) {
 
           {profile.intra.projects.length > 0 && (
             <Window className="retro-shadow">
-              <WindowBar title={t("profile.projectsTitle")} />
-              <ul className="flex flex-col gap-1.5 p-3">
-                {profile.intra.projects.map((p) => {
+              <WindowBar title={t("profile.projectsTitle")}>
+                <span>{profile.intra.projects.length}</span>
+              </WindowBar>
+              <ul className="flex max-h-96 flex-col gap-1.5 overflow-y-auto p-3">
+                {profile.intra.projects.map((p, i) => {
                   const s = projectStatus(p, t);
                   return (
                     <li
-                      key={p.name}
+                      key={`${p.name}-${i}`}
                       className="flex items-center justify-between gap-2 border border-[var(--border-subtle)] bg-[var(--surface-sunken)] px-3 py-2 font-mono text-sm rounded-[var(--radius-inner)]"
                     >
                       <span className="min-w-0 truncate font-bold">{p.name}</span>
