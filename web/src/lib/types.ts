@@ -249,6 +249,7 @@ export interface Intra42Info {
   joined: string | null;
   projects: ProjectInfo[];
   achievements: string[];
+  cluster_seconds: number | null;
 }
 
 export type NotificationKind = "post" | "comment" | "reply" | "follow";

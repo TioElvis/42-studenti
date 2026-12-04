@@ -79,6 +79,7 @@ async def get_profile(
                 for p in info.projects
             ],
             achievements=list(info.achievements),
+            cluster_seconds=info.cluster_seconds,
         ),
     )
 

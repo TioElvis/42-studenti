@@ -9,7 +9,8 @@ from httpx import Response
 
 import app.deps as deps
 from app.database import get_sessionmaker
-from app.intra_stats import IntraStats, parse_duration
+from app.intra import parse_duration
+from app.intra_stats import IntraStats
 from app.models.user import User
 
 TOKEN_URL = "https://api.intra.42.fr/oauth/token"

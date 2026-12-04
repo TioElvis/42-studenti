@@ -4,6 +4,7 @@ import * as React from "react";
 import { ArrowLeft } from "lucide-react";
 
 import { Avatar } from "@/components/chrome/avatar";
+import { formatStat } from "@/components/students/stat-meta";
 import { Button } from "@/components/ui/button";
 import { Window, WindowBar } from "@/components/ui/card";
 import { AvatarRegenerator } from "@/components/profile/avatar-regenerator";
@@ -182,6 +183,12 @@ export function ProfileView({ login }: { login: string }) {
               )}
               {profile.intra.wallet != null && (
                 <Stat label={t("profile.wallet")} value={`${profile.intra.wallet} ₳`} />
+              )}
+              {profile.intra.cluster_seconds != null && (
+                <Stat
+                  label={t("profile.clusterTime")}
+                  value={formatStat("cluster", profile.intra.cluster_seconds, lang)}
+                />
               )}
               {profile.intra.pool && <Stat label={t("profile.pool")} value={profile.intra.pool} />}
               {profile.intra.location && (

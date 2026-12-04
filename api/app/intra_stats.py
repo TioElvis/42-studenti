@@ -11,34 +11,19 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import re
 import time
 from dataclasses import dataclass, field
-from datetime import date, datetime, timezone
+from datetime import datetime, timezone
 
 from intra42 import AsyncClient
 from intra42.exceptions import FortyTwoAPIError
 
 from .config import Settings
-from .intra import common_core_level
+from .intra import cluster_seconds, common_core_level
 
 logger = logging.getLogger("app.stats")
 
-# Cluster time is counted from before 42 Roma opened, i.e. from its first day.
-CLUSTER_SINCE = date(2020, 1, 1)
 _CONCURRENCY = 3
-_DURATION = re.compile(r"^(\d+):(\d{1,2}):(\d{1,2})(?:\.\d+)?$")
-
-
-def parse_duration(value: object) -> int:
-    """``"03:25:41.123456"`` → seconds. Anything malformed counts as 0."""
-    if not isinstance(value, str):
-        return 0
-    m = _DURATION.match(value.strip())
-    if not m:
-        return 0
-    h, mi, s = (int(x) for x in m.groups())
-    return h * 3600 + mi * 60 + s
 
 
 @dataclass(frozen=True)
@@ -79,8 +64,6 @@ class IntraStats:
         await self._refresh(logins)
 
     async def _refresh(self, logins: list[str]) -> None:
-        end = datetime.now(timezone.utc)
-        params = {"begin_at": CLUSTER_SINCE.isoformat(), "end_at": end.date().isoformat()}
         wallet: dict[str, int] = {}
         cluster: dict[str, int] = {}
         level: dict[str, float] = {}
@@ -105,12 +88,9 @@ class IntraStats:
                             lvl = common_core_level(u)
                             if lvl is not None:
                                 level[login] = lvl
-                            resp = await client.request(
-                                "GET", f"/users/{login}/locations_stats", params=params
-                            )
-                            data = resp.json()
-                            if isinstance(data, dict):
-                                cluster[login] = sum(parse_duration(v) for v in data.values())
+                            seconds = await cluster_seconds(client, login)
+                            if seconds is not None:
+                                cluster[login] = seconds
                             ok += 1
                         except FortyTwoAPIError:
                             return  # skip this student; keep going

@@ -36,6 +36,7 @@ class Intra42Info(BaseModel):
     joined: datetime | None = None  # 42 account creation
     projects: list[ProjectInfo] = []
     achievements: list[str] = []
+    cluster_seconds: int | None = None  # since the first day of 42 Roma
 
 
 class ProfileOut(BaseModel):

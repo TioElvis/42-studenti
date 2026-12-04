@@ -8,9 +8,10 @@ so repeated page loads don't burn through the 42 API hourly quota.
 from __future__ import annotations
 
 import asyncio
+import re
 import time
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 from intra42 import AsyncClient, Event
 from intra42.exceptions import FortyTwoAPIError
@@ -56,6 +57,7 @@ class IntraUserInfo:
     joined: datetime | None  # 42 account creation
     projects: tuple[ProjectInfo, ...] = ()
     achievements: tuple[str, ...] = ()
+    cluster_seconds: int | None = None
 
 
 def _extra(user: object) -> dict:
@@ -73,6 +75,39 @@ _PROFILE_CACHE_MAX = 512
 _ATTENDEES_PAGE = 100
 _ATTENDEES_MAX_PAGES = 5
 _ATTENDEE_CACHE_MAX = 64
+
+# Cluster time is counted from before 42 Roma opened, i.e. from its first day.
+CLUSTER_SINCE = date(2020, 1, 1)
+_DURATION = re.compile(r"^(\d+):(\d{1,2}):(\d{1,2})(?:\.\d+)?$")
+
+
+def parse_duration(value: object) -> int:
+    """``"03:25:41.123456"`` → seconds. Anything malformed counts as 0."""
+    if not isinstance(value, str):
+        return 0
+    m = _DURATION.match(value.strip())
+    if not m:
+        return 0
+    h, mi, s = (int(x) for x in m.groups())
+    return h * 3600 + mi * 60 + s
+
+
+async def cluster_seconds(client: AsyncClient, login: str) -> int | None:
+    """Time logged in the cluster since ``CLUSTER_SINCE`` (``None`` if 42 sends
+    something unexpected). Raises ``FortyTwoAPIError``."""
+    resp = await client.request(
+        "GET",
+        f"/users/{login}/locations_stats",
+        params={
+            "begin_at": CLUSTER_SINCE.isoformat(),
+            "end_at": datetime.now(timezone.utc).date().isoformat(),
+        },
+    )
+    data = resp.json()
+    if not isinstance(data, dict):
+        return None
+    return sum(parse_duration(v) for v in data.values())
+
 
 _COMMON_CORE_CURSUS_ID = 21
 _COMMON_CORE_SLUG = "42cursus"
@@ -411,6 +446,10 @@ class EventsProvider:
                 self._settings.forty_two_uid, self._settings.forty_two_secret
             ) as client:
                 u = await client.users.get(login)
+                try:
+                    seconds = await cluster_seconds(client, login)
+                except FortyTwoAPIError:
+                    seconds = None  # the rest of the profile still loads
         except IntraNotFound as exc:
             raise IntraUserNotFound(login) from exc
         except FortyTwoAPIError as exc:
@@ -433,6 +472,7 @@ class EventsProvider:
             joined=getattr(u, "created_at", None),
             projects=_parse_projects(u),
             achievements=_parse_achievements(u),
+            cluster_seconds=seconds,
         )
 
 

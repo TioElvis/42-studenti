@@ -4,7 +4,18 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from app.intra import _parse_achievements, _parse_cursus, _parse_projects
+import pytest
+import respx
+from httpx import Response
+
+from app.config import get_settings
+from app.intra import (
+    EventsProvider,
+    _parse_achievements,
+    _parse_cursus,
+    _parse_projects,
+    cluster_seconds,
+)
 
 
 def _user(**extra):
@@ -69,3 +80,45 @@ def test_parse_projects_has_no_limit():
 def test_parse_achievements_dedup_and_names():
     u = _user(achievements=[{"name": "Welcome"}, {"name": "Welcome"}, {"name": "Rush 01"}, {}])
     assert _parse_achievements(u) == ("Welcome", "Rush 01")
+
+
+class _Client:
+    def __init__(self, payload):
+        self.payload = payload
+        self.params = None
+
+    async def request(self, method, path, *, params):
+        self.params = params
+        payload = self.payload
+
+        class _Response:
+            def json(self):
+                return payload
+
+        return _Response()
+
+
+async def test_cluster_seconds_sums_every_day_since_the_start():
+    client = _Client({"2022-03-01": "10:00:00.000000", "2026-11-21": "02:30:00.000000"})
+    assert await cluster_seconds(client, "alice") == 45000
+    assert client.params["begin_at"] == "2020-01-01"
+    assert await cluster_seconds(_Client([]), "alice") is None
+
+
+
+@pytest.mark.parametrize("stats_status, expected", [(200, 3600), (403, None)])
+async def test_profile_survives_a_failed_cluster_request(stats_status, expected):
+    api = "https://api.intra.42.fr"
+    with respx.mock as mock:
+        mock.post(f"{api}/oauth/token").mock(
+            return_value=Response(200, json={"access_token": "t", "expires_in": 7200})
+        )
+        mock.get(f"{api}/v2/users/alice").mock(
+            return_value=Response(200, json={"id": 1, "login": "alice"})
+        )
+        mock.route(method="GET", url__startswith=f"{api}/v2/users/alice/locations_stats").mock(
+            return_value=Response(stats_status, json={"2022-03-01": "01:00:00.000000"})
+        )
+        info = await EventsProvider(get_settings()).user_profile("alice")
+    assert info.login == "alice"
+    assert info.cluster_seconds == expected
