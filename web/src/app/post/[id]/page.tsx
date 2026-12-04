@@ -18,7 +18,7 @@ export async function generateMetadata({
 
   const title = "Un messaggio su 42 Studenti";
   const description =
-    "Qualcuno ha condiviso un messaggio dalla Bacheca de 42 Roma. Accedi co' 42 e dai 'n'occhiata.";
+    "Qualcuno ha condiviso un messaggio dalla Bacheca de 42 Roma. Accedi co' 42 e dai 'n'occhiata. Web app non ufficiale.";
   const url = `${SITE_URL}/post/${id}`;
   return {
     title,

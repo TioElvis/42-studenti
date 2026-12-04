@@ -1,5 +1,8 @@
 """42-Studenti API — FastAPI backend for the 42 Roma student community.
 
+This is not the official web app of the 42 network: it is only a web app for the
+42 Roma community.
+
 Layering (dependencies point inward only):
 
     routers/   -> presentation (HTTP, cookies, status codes)

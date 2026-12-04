@@ -190,6 +190,7 @@ def create_app() -> FastAPI:
     settings = get_settings()
     app = FastAPI(
         title="42 Studenti API",
+        description="This is not the official web app of the 42 network: it is only a web app for the 42 Roma community.",
         version=__version__,
         lifespan=lifespan,
         docs_url="/docs" if not settings.is_production else None,

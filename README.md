@@ -5,6 +5,8 @@ after the push.* The UI defaults to Italian with Roman slang (*romanesco*) and c
 be switched to English. Login is **42 OAuth2**, open to 42 Roma students only.
 There are no admin roles.
 
+> **This is not the official web app of the 42 network: it is only a web app for the 42 Roma community.**
+
 ## Features
 
 | Section | What it does |

@@ -4,6 +4,9 @@ Web app for the **42 Roma** student community. UI is **100% Italian with Roman
 slang (romanesco)**. Monorepo: FastAPI backend (`api/`), Next.js frontend
 (`web/`), design references in `assets/`.
 
+This is **not** the official web app of the 42 network: it is only a web app for
+the 42 Roma community. Any copy that introduces the app or its community must say so.
+
 > Follows the global rules in `~/.claude/CLAUDE.md`. Local skills in
 > `.claude/skills/`: fastapi-endpoint, alembic-migration, web-theme-component,
 > vendor-42api-regen.

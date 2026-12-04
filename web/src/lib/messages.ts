@@ -46,15 +46,15 @@ const it = {
     archivio: "Archivio",
   },
   status: { online: "CLUSTER ONLINE" },
-  brand: { subtitle: "il portale degli studenti", home: "42 Studenti: torna in Bacheca" },
-  ribbon: { headline: "✦ IL PORTALE DEGLI STUDENTI DI 42 ROMA" },
+  brand: { subtitle: "il portale degli studenti · non ufficiale", home: "42 Studenti: torna in Bacheca" },
+  ribbon: { headline: "✦ IL PORTALE DEGLI STUDENTI DI 42 ROMA • NON UFFICIALE" },
   hero: {
     title: "CIAO, MONDO_",
     subtitle: "Tutte le strade portano a 42.",
     stamp: "SPQR • STUDENTI PROGRAMMANO, QUASI SEMPRE.",
   },
   footer:
-    "42 Studenti — codice, peer learning e 'na birra dopo er push. · Nessun admin, solo community.",
+    "42 Studenti — codice, peer learning e 'na birra dopo er push. · Nessun admin, solo community. · Nun è l'app ufficiale della rete 42: è solo pe' la community de 42 Roma.",
   settings: {
     trigger: "Impostazioni",
     title: "Impostazioni",
@@ -74,7 +74,7 @@ const it = {
     bar: "ACCEDI_AL_CAMPUS.EXE",
     subtitle: "Aò, identificati co' Intra 42 pe' entrà in cluster.",
     button: "Accedi con 42",
-    footer: "Solo studenti 42 · Nessun admin, solo codice e community.",
+    footer: "Solo studenti 42 · Nessun admin, solo codice e community. Nun è l'app ufficiale della rete 42: è solo pe' la community de 42 Roma.",
     errState: "Sessione scaduta o sospetta. Riprova a entrà, va'.",
     errOauth: "Aò, 'nte impanicà! Il login co' 42 è annato storto.",
     errDenied: "Hai detto de no a 42. Quando vòi, riprova.",
@@ -106,7 +106,7 @@ const it = {
   sidebar: {
     pinnedLabel: "MESSAGGIO FISSATO",
     pinnedBody:
-      "Bella regà! Benvenuti nel portale di 42 Roma — codice, peer learning e 'na birra dopo er push.",
+      "Bella regà! Benvenuti nel portale di 42 Roma — codice, peer learning e 'na birra dopo er push. Nun è l'app ufficiale della rete 42: è solo pe' la community de 42 Roma.",
     eventsBar: "PROSSIMAMENTE.EXE",
     eventsFailed: "Eventi non disponibili proprio mo'.",
     eventsEmpty: "Nessun evento in vista. Tranquillo, qualcosa bolle.",
@@ -243,7 +243,7 @@ const it = {
   },
   staff: {
     label: "Scrivi allo staff",
-    desc: "Un filo diretto co' lo staff di 42 Roma: idee, segnalazioni e domande.",
+    desc: "Scrivi via mail allo staff de 42 Roma: idee, segnalazioni e domande. Sta web app nun è ufficiale.",
     bar: "CONTATTA_STAFF.EXE",
     channel: "canale #staff · in arrivo",
     catSuggestion: "Suggerimento",
@@ -561,15 +561,15 @@ const en: typeof it = {
     archivio: "Archive",
   },
   status: { online: "CLUSTER ONLINE" },
-  brand: { subtitle: "the students' portal", home: "42 Studenti: back to the Board" },
-  ribbon: { headline: "✦ THE 42 ROMA STUDENTS' PORTAL" },
+  brand: { subtitle: "the students' portal · unofficial", home: "42 Studenti: back to the Board" },
+  ribbon: { headline: "✦ THE 42 ROMA STUDENTS' PORTAL • UNOFFICIAL" },
   hero: {
     title: "HELLO, WORLD_",
     subtitle: "All roads lead to 42.",
     stamp: "SPQR • STUDENTS PROGRAM, QUASI SEMPER.",
   },
   footer:
-    "42 Studenti — code, peer learning and a beer after the push. · No admins, just community.",
+    "42 Studenti — code, peer learning and a beer after the push. · No admins, just community. · This is not the official web app of the 42 network: it is only a web app for the 42 Roma community.",
   settings: {
     trigger: "Settings",
     title: "Settings",
@@ -589,7 +589,7 @@ const en: typeof it = {
     bar: "ENTER_CAMPUS.EXE",
     subtitle: "Sign in with 42 Intra to enter the cluster.",
     button: "Sign in with 42",
-    footer: "42 students only · No admins, just code and community.",
+    footer: "42 students only · No admins, just code and community. This is not the official web app of the 42 network: it is only a web app for the 42 Roma community.",
     errState: "Session expired or suspicious. Try signing in again.",
     errOauth: "Don't panic! Signing in with 42 went wrong.",
     errDenied: "You declined 42. Try again whenever you like.",
@@ -621,7 +621,7 @@ const en: typeof it = {
   sidebar: {
     pinnedLabel: "PINNED MESSAGE",
     pinnedBody:
-      "Hey everyone! Welcome to the 42 Roma portal — code, peer learning and a beer after the push.",
+      "Hey everyone! Welcome to the 42 Roma portal — code, peer learning and a beer after the push. This is not the official web app of the 42 network: it is only a web app for the 42 Roma community.",
     eventsBar: "UPCOMING.EXE",
     eventsFailed: "Events not available right now.",
     eventsEmpty: "No events in sight. Don't worry, something's cooking.",
@@ -758,7 +758,7 @@ const en: typeof it = {
   },
   staff: {
     label: "Write to the staff",
-    desc: "A direct line to the 42 Roma staff: ideas, reports and questions.",
+    desc: "Email the 42 Roma staff: ideas, reports and questions. This web app is not official.",
     bar: "CONTACT_STAFF.EXE",
     channel: "#staff channel · coming soon",
     catSuggestion: "Suggestion",
