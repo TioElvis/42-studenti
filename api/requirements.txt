@@ -7,6 +7,8 @@
 #
 # --- Web framework / ASGI ---
 fastapi==0.165.0
+# Pinned: 1.46.0 breaks FastAPI's logger call (every request returns 500).
+opentelemetry-api==1.45.2
 uvicorn[standard]==0.54.0
 # --- Validation / settings ---
 pydantic==2.14.4
