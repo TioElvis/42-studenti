@@ -35,6 +35,11 @@ export function PostView({ postId }: { postId: number }) {
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
 
+  // The post page always opens at the top, whatever the previous page's scroll.
+  React.useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [postId]);
+
   React.useEffect(() => {
     let cancelled = false;
     setLoading(true);
