@@ -143,7 +143,22 @@ export interface StudentPage {
   pages: number;
 }
 
-/** One leaderboard entry: a count, wallet points, or seconds of cluster time. */
+export type StatName =
+  | "followers"
+  | "daje"
+  | "posts"
+  | "comments"
+  | "wallet"
+  | "cluster"
+  | "level"
+  | "correction";
+
+export interface Standing {
+  rank: number; // 1-based
+  value: number;
+}
+
+/** One leaderboard entry: a count, points, a level, or seconds of cluster time. */
 export interface StatRow {
   login: string;
   display_name: string | null;
@@ -151,11 +166,10 @@ export interface StatRow {
   value: number;
 }
 
-export interface StudentStats {
-  followers: StatRow[];
-  daje: StatRow[];
-  wallet: StatRow[];
-  cluster: StatRow[];
+export interface StudentStats extends Record<StatName, StatRow[]> {
+  /** login → ranking → place, for every listed student and the caller. */
+  standings: Record<string, Partial<Record<StatName, Standing>>>;
+  ranked: Partial<Record<StatName, number>>; // students in each ranking
   intra_ready: boolean; // false until the first 42 snapshot is built
   intra_updated_at: string | null;
   cluster_days: number;

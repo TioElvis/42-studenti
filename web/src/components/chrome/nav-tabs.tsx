@@ -13,6 +13,7 @@ const TABS = [
   { href: "/", key: "nav.bacheca" },
   { href: "/eventi", key: "nav.eventi" },
   { href: "/studenti", key: "nav.studenti" },
+  { href: "/classifiche", key: "nav.classifiche" },
   { href: "/club", key: "nav.club" },
   { href: "/staff", key: "nav.staff" },
   { href: "/materiale", key: "nav.materiale" },

@@ -125,6 +125,11 @@ def _parse_cursus(user: object) -> tuple[float | None, str | None]:
     return level, grade
 
 
+def common_core_level(user: object) -> float | None:
+    """The student's common-core level (``None`` outside the common core)."""
+    return _parse_cursus(user)[0]
+
+
 def _parse_projects(user: object, limit: int = 8) -> tuple[ProjectInfo, ...]:
     """Common-core projects only: current first, then recently finished."""
     core = _main_cursus(user)

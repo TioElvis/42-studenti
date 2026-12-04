@@ -52,21 +52,29 @@ async def students_stats(
     intra_stats: IntraStatsDep,
     response: Response,
 ) -> StatsOut:
-    """Leaderboards: followers + Daje (live, our DB) and wallet + cluster time
-    (42 snapshot, refreshed in the background — never fetched per request)."""
+    """Leaderboards: followers, Daje, posts and comments (live, our DB) and
+    wallet, cluster time, level and evaluation points (42 snapshot, refreshed in
+    the background — never fetched per request)."""
     students = await students_service.recent_students(session, limit=settings.stats_max_users)
     by_login = {u.login: u for u in students}
     snap = intra_stats.get(list(by_login))  # may kick off a background refresh
-    out = StatsOut(
-        followers=await students_service.top_followers(session),
-        daje=await students_service.top_daje(session),
+    rankings = {
+        "followers": await students_service.rank_followers(session),
+        "daje": await students_service.rank_daje(session),
+        "posts": await students_service.rank_posts(session),
+        "comments": await students_service.rank_comments(session),
+    }
+    if snap is not None:
+        for name in ("wallet", "cluster", "level", "correction"):
+            rankings[name] = students_service.rank_from_snapshot(getattr(snap, name), by_login)
+    tops, standings = students_service.summarize(rankings, me=user.login)
+    # Short private cache: the live rankings shouldn't be stale for long.
+    response.headers["Cache-Control"] = "private, max-age=30"
+    return StatsOut(
+        **tops,
+        standings=standings,
+        ranked={name: len(rows) for name, rows in rankings.items()},
         intra_ready=snap is not None,
         intra_updated_at=snap.updated_at if snap else None,
         cluster_days=CLUSTER_DAYS,
     )
-    if snap is not None:
-        out.wallet = students_service.rank_from_snapshot(snap.wallet, by_login)
-        out.cluster = students_service.rank_from_snapshot(snap.cluster, by_login)
-    # Short private cache: the live rankings shouldn't be stale for long.
-    response.headers["Cache-Control"] = "private, max-age=30"
-    return out

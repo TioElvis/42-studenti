@@ -11,7 +11,6 @@ import { Window, WindowBar } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { StudentStats } from "./student-stats";
 import { cn } from "@/lib/utils";
 import { api } from "@/lib/api";
 import { useI18n } from "@/providers/i18n-provider";
@@ -76,8 +75,6 @@ export function StudentSearch() {
     <section>
       <SectionHeading label={t("students.label")} desc={t("students.desc")} />
 
-      <StudentStats />
-
       <Window className="retro-shadow">
         <WindowBar title={t("students.bar")} />
         <div className="p-4">
@@ -93,7 +90,6 @@ export function StudentSearch() {
               placeholder={t("students.placeholder")}
               aria-label={t("students.placeholder")}
               className="pl-8"
-              autoFocus
             />
           </div>
           <p className="mt-2 font-mono text-[11px] text-[var(--text-muted)]">{t("students.hint")}</p>

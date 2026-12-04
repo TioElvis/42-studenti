@@ -1,6 +1,6 @@
-"""Background-refreshed 42 snapshot for the Studenti leaderboards.
+"""Background-refreshed 42 snapshot for the leaderboards.
 
-Wallet points and cluster log time exist only on the 42 API and cost one or two
+Wallet, level, evaluation points and cluster log time exist only on the 42 API and cost one or two
 calls per student, so they are NOT fetched per page view. A single snapshot is
 rebuilt in the background when it is older than ``stats_refresh_seconds``
 (throttled by the client's rate limiter plus a small concurrency cap). Readers
@@ -20,6 +20,7 @@ from intra42 import AsyncClient
 from intra42.exceptions import FortyTwoAPIError
 
 from .config import Settings
+from .intra import common_core_level
 
 logger = logging.getLogger("app.stats")
 
@@ -43,6 +44,8 @@ def parse_duration(value: object) -> int:
 class StatsSnapshot:
     wallet: dict[str, int] = field(default_factory=dict)
     cluster: dict[str, int] = field(default_factory=dict)  # seconds, last 30 days
+    level: dict[str, float] = field(default_factory=dict)  # common core
+    correction: dict[str, int] = field(default_factory=dict)  # evaluation points
     updated_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
 
 
@@ -80,6 +83,8 @@ class IntraStats:
         params = {"begin_at": begin.date().isoformat(), "end_at": end.date().isoformat()}
         wallet: dict[str, int] = {}
         cluster: dict[str, int] = {}
+        level: dict[str, float] = {}
+        correction: dict[str, int] = {}
         sem = asyncio.Semaphore(_CONCURRENCY)
         ok = 0
 
@@ -95,6 +100,11 @@ class IntraStats:
                             u = await client.users.get(login)
                             if u.wallet is not None:
                                 wallet[login] = int(u.wallet)
+                            if u.correction_point is not None:
+                                correction[login] = int(u.correction_point)
+                            lvl = common_core_level(u)
+                            if lvl is not None:
+                                level[login] = lvl
                             resp = await client.request(
                                 "GET", f"/users/{login}/locations_stats", params=params
                             )
@@ -113,5 +123,7 @@ class IntraStats:
         if ok == 0:  # nothing worked (42 down): keep the previous snapshot
             logger.warning("stats refresh produced no data; keeping the old snapshot")
             return
-        self._snapshot = StatsSnapshot(wallet=wallet, cluster=cluster)
+        self._snapshot = StatsSnapshot(
+            wallet=wallet, cluster=cluster, level=level, correction=correction
+        )
         self._fetched_at = time.monotonic()

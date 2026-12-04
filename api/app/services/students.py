@@ -7,14 +7,17 @@ who isn't in the app yet, the frontend jumps to their exact login via the
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from ..models.comment import Comment
 from ..models.follow import Follow
 from ..models.like import PostLike
 from ..models.post import Post
 from ..models.user import User
-from ..schemas.stats import StatRow
+from ..schemas.stats import Standing, StatRow
 from ..schemas.user import StudentPage, UserPublic
 
 MIN_QUERY = 2
@@ -85,28 +88,31 @@ async def list_page(
 TOP_N = 10
 
 
-def _row(u: User, value: int) -> StatRow:
+def _row(u: User, value: float) -> StatRow:
     return StatRow(
-        login=u.login, display_name=u.display_name, avatar_url=u.avatar_url, value=int(value)
+        login=u.login, display_name=u.display_name, avatar_url=u.avatar_url, value=value
     )
 
 
-async def top_followers(session: AsyncSession, *, limit: int = TOP_N) -> list[StatRow]:
-    """Students with the most followers (ties: login)."""
+# Each ranking returns every student with a positive value, best first
+# (ties: login); ``summarize`` cuts the lists to ``TOP_N``.
+
+
+async def rank_followers(session: AsyncSession) -> list[StatRow]:
+    """Students by number of followers."""
     n = func.count(Follow.id)
     rows = await session.execute(
         select(User, n)
         .join(Follow, Follow.followee_id == User.id)
         .group_by(User.id)
         .order_by(n.desc(), User.login)
-        .limit(limit)
     )
     return [_row(u, c) for u, c in rows.all()]
 
 
-async def top_daje(session: AsyncSession, *, limit: int = TOP_N) -> list[StatRow]:
-    """Students with the most "Daje!" received on their posts. A student's own
-    likes on their own posts don't count (ties: login)."""
+async def rank_daje(session: AsyncSession) -> list[StatRow]:
+    """Students by "Daje!" received on their posts. A student's own likes on
+    their own posts don't count."""
     n = func.count(PostLike.id)
     rows = await session.execute(
         select(User, n)
@@ -115,9 +121,47 @@ async def top_daje(session: AsyncSession, *, limit: int = TOP_N) -> list[StatRow
         .where(PostLike.user_id != Post.author_id)
         .group_by(User.id)
         .order_by(n.desc(), User.login)
-        .limit(limit)
     )
     return [_row(u, c) for u, c in rows.all()]
+
+
+async def rank_posts(session: AsyncSession) -> list[StatRow]:
+    """Students by number of posts."""
+    n = func.count(Post.id)
+    rows = await session.execute(
+        select(User, n)
+        .join(Post, Post.author_id == User.id)
+        .group_by(User.id)
+        .order_by(n.desc(), User.login)
+    )
+    return [_row(u, c) for u, c in rows.all()]
+
+
+async def rank_comments(session: AsyncSession) -> list[StatRow]:
+    """Students by number of comments."""
+    n = func.count(Comment.id)
+    rows = await session.execute(
+        select(User, n)
+        .join(Comment, Comment.author_id == User.id)
+        .group_by(User.id)
+        .order_by(n.desc(), User.login)
+    )
+    return [_row(u, c) for u, c in rows.all()]
+
+
+def summarize(
+    rankings: dict[str, list[StatRow]], *, me: str, limit: int = TOP_N
+) -> tuple[dict[str, list[StatRow]], dict[str, dict[str, Standing]]]:
+    """From full rankings: the top lists and the places of everyone shown (plus
+    ``me``)."""
+    tops = {name: rows[:limit] for name, rows in rankings.items()}
+    shown = {me} | {r.login for rows in tops.values() for r in rows}
+    standings: dict[str, dict[str, Standing]] = {}
+    for name, rows in rankings.items():
+        for i, r in enumerate(rows):
+            if r.login in shown:
+                standings.setdefault(r.login, {})[name] = Standing(rank=i + 1, value=r.value)
+    return tops, standings
 
 
 async def recent_students(session: AsyncSession, *, limit: int) -> list[User]:
@@ -129,11 +173,11 @@ async def recent_students(session: AsyncSession, *, limit: int) -> list[User]:
 
 
 def rank_from_snapshot(
-    values: dict[str, int], by_login: dict[str, User], *, limit: int = TOP_N
+    values: Mapping[str, float], by_login: dict[str, User]
 ) -> list[StatRow]:
-    """Top ``limit`` positive values among students we know (ties: login)."""
+    """Positive values among students we know, best first (ties: login)."""
     ranked = sorted(
         ((lg, v) for lg, v in values.items() if v > 0 and lg in by_login),
         key=lambda kv: (-kv[1], kv[0]),
-    )[:limit]
+    )
     return [_row(by_login[lg], v) for lg, v in ranked]
