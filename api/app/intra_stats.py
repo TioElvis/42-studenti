@@ -14,7 +14,7 @@ import logging
 import re
 import time
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timezone
 
 from intra42 import AsyncClient
 from intra42.exceptions import FortyTwoAPIError
@@ -24,7 +24,8 @@ from .intra import common_core_level
 
 logger = logging.getLogger("app.stats")
 
-CLUSTER_DAYS = 30
+# Cluster time is counted from before 42 Roma opened, i.e. from its first day.
+CLUSTER_SINCE = date(2020, 1, 1)
 _CONCURRENCY = 3
 _DURATION = re.compile(r"^(\d+):(\d{1,2}):(\d{1,2})(?:\.\d+)?$")
 
@@ -43,7 +44,7 @@ def parse_duration(value: object) -> int:
 @dataclass(frozen=True)
 class StatsSnapshot:
     wallet: dict[str, int] = field(default_factory=dict)
-    cluster: dict[str, int] = field(default_factory=dict)  # seconds, last 30 days
+    cluster: dict[str, int] = field(default_factory=dict)  # seconds, since CLUSTER_SINCE
     level: dict[str, float] = field(default_factory=dict)  # common core
     correction: dict[str, int] = field(default_factory=dict)  # evaluation points
     updated_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
@@ -79,8 +80,7 @@ class IntraStats:
 
     async def _refresh(self, logins: list[str]) -> None:
         end = datetime.now(timezone.utc)
-        begin = end - timedelta(days=CLUSTER_DAYS)
-        params = {"begin_at": begin.date().isoformat(), "end_at": end.date().isoformat()}
+        params = {"begin_at": CLUSTER_SINCE.isoformat(), "end_at": end.date().isoformat()}
         wallet: dict[str, int] = {}
         cluster: dict[str, int] = {}
         level: dict[str, float] = {}

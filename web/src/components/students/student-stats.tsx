@@ -148,7 +148,7 @@ export function StudentStats() {
           </div>
 
           <p className="mt-2 font-mono text-[11px] text-[var(--text-muted)]">
-            {t(`stats.hint.${stat}`, { days: data?.cluster_days ?? 30 })}
+            {t(`stats.hint.${stat}`)}
           </p>
 
           <div className="mt-4" role="tabpanel">

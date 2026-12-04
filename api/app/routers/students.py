@@ -5,7 +5,6 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, Query, Response
 
 from ..deps import CurrentUser, IntraStatsDep, LimitSearch, SessionDep, SettingsDep
-from ..intra_stats import CLUSTER_DAYS
 from ..schemas.stats import StatsOut
 from ..schemas.user import StudentPage, UserPublic
 from ..services import students as students_service
@@ -76,5 +75,4 @@ async def students_stats(
         ranked={name: len(rows) for name, rows in rankings.items()},
         intra_ready=snap is not None,
         intra_updated_at=snap.updated_at if snap else None,
-        cluster_days=CLUSTER_DAYS,
     )

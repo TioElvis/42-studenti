@@ -44,7 +44,6 @@ async def test_followers_and_daje_rankings(client, users):
     assert [(r["login"], r["value"]) for r in body["followers"]] == [("alice", 1)]
     assert [(r["login"], r["value"]) for r in body["daje"]] == [("alice", 1)]
     assert body["intra_ready"] is False and body["wallet"] == [] and body["cluster"] == []
-    assert body["cluster_days"] == 30
 
 
 def _intra_mocks(mock, *, wallets, stats):
@@ -73,6 +72,8 @@ async def test_snapshot_builds_and_ranks(client, users):
         )
         stats = IntraStats(deps.get_settings())
         await stats.refresh_now(["alice", "bob"])
+        urls = [c.request.url for c in mock.calls if "locations_stats" in str(c.request.url)]
+        assert {u.params["begin_at"] for u in urls} == {"2020-01-01"}
         deps._intra_stats = stats  # the endpoint now reads this snapshot
         body = (await client.get("/students/stats")).json()
     assert body["intra_ready"] is True and body["intra_updated_at"]

@@ -175,7 +175,6 @@ export interface StudentStats extends Record<StatName, StatRow[]> {
   ranked: Partial<Record<StatName, number>>; // students in each ranking
   intra_ready: boolean; // false until the first 42 snapshot is built
   intra_updated_at: string | null;
-  cluster_days: number;
 }
 
 export interface InterestState {

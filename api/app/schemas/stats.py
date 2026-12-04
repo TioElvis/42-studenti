@@ -37,4 +37,3 @@ class StatsOut(BaseModel):
     ranked: dict[str, int] = {}  # ranking name -> how many students are in it
     intra_ready: bool = False  # False until the first 42 snapshot has been built
     intra_updated_at: datetime | None = None
-    cluster_days: int = 30
