@@ -16,8 +16,9 @@ import { AttendeesDialog } from "./attendees-dialog";
 import { patchSavedPost, removeSavedPost } from "./feed-cache";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Linkify } from "@/components/ui/linkify";
+import { NotFoundContent } from "@/components/not-found-content";
 import { relativeTime } from "@/lib/time";
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 import { useRealtime } from "@/providers/realtime";
 import { useAuth } from "@/providers/auth-provider";
 import { useI18n } from "@/providers/i18n-provider";
@@ -34,6 +35,7 @@ export function PostView({ postId }: { postId: number }) {
   const [detail, setDetail] = React.useState<PostDetail | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
+  const [missing, setMissing] = React.useState(false);
 
   // The post page always opens at the top, whatever the previous page's scroll.
   React.useLayoutEffect(() => {
@@ -44,13 +46,16 @@ export function PostView({ postId }: { postId: number }) {
     let cancelled = false;
     setLoading(true);
     setError(null);
+    setMissing(false);
     api
       .getPost(postId)
       .then((d) => {
         if (!cancelled) setDetail(d);
       })
       .catch((err) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : t("postDetail.loadError"));
+        if (cancelled) return;
+        if (err instanceof ApiError && err.status === 404) setMissing(true);
+        else setError(err instanceof Error ? err.message : t("postDetail.loadError"));
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -191,6 +196,8 @@ export function PostView({ postId }: { postId: number }) {
       comment_count: Math.max(0, detail.comment_count - 1),
     });
   }
+
+  if (missing) return <NotFoundContent variant="post" />;
 
   return (
     <section className="flex w-full flex-col gap-4">

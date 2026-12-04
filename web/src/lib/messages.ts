@@ -487,6 +487,14 @@ const it = {
     prev: "Pagina precedente",
     next: "Pagina successiva",
   },
+  postNotFound: {
+    bar: "THREAD_PERSO.TTY",
+    barSub: "segnale assente",
+    title: "Ma 'ndo sta 'sto post?",
+    body: "Aò, avemo cercato pure sotto ar Colosseo, ma 'sto messaggio nun ce sta. O l'hanno cancellato, o er link è farlocco.",
+    term1: "$ cat bacheca/messaggio.txt",
+    term2: "cat: messaggio.txt: s'è dato, e manco ha salutato",
+  },
   notFound: {
     bar: "ERRORE_404.EXE",
     barSub: "errore di sistema",
@@ -992,6 +1000,14 @@ const en: typeof it = {
     pageOf: "Page {page} of {pages}",
     prev: "Previous page",
     next: "Next page",
+  },
+  postNotFound: {
+    bar: "LOST_THREAD.TTY",
+    barSub: "no signal",
+    title: "Where did this post go?",
+    body: "We even looked under the Colosseum, but this message isn't there. Either it was deleted or the link is bogus.",
+    term1: "$ cat board/message.txt",
+    term2: "cat: message.txt: left without even saying goodbye",
   },
   notFound: {
     bar: "ERROR_404.EXE",

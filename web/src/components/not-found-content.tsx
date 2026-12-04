@@ -7,14 +7,16 @@ import { Button } from "@/components/ui/button";
 import { Window, WindowBar } from "@/components/ui/card";
 import { useI18n } from "@/providers/i18n-provider";
 
-/** The 404 body (client) — translated and theme-reactive. */
-export function NotFoundContent() {
+/** The 404 body (client) — translated and theme-reactive. The `post` variant
+ * only swaps the copy, for a post that doesn't exist (any more). */
+export function NotFoundContent({ variant = "page" }: { variant?: "page" | "post" }) {
   const { t } = useI18n();
+  const copy = variant === "post" ? "postNotFound" : "notFound";
   return (
     <section className="flex flex-col items-center py-6">
       <Window className="retro-shadow-lg w-full max-w-xl">
-        <WindowBar title={t("notFound.bar")}>
-          <span>{t("notFound.barSub")}</span>
+        <WindowBar title={t(`${copy}.bar`)}>
+          <span>{t(`${copy}.barSub`)}</span>
         </WindowBar>
 
         <div className="flex flex-col items-center gap-5 p-8 text-center">
@@ -28,20 +30,20 @@ export function NotFoundContent() {
 
           <div>
             <h1 className="font-display text-2xl font-bold">
-              {t("notFound.title")}
+              {t(`${copy}.title`)}
               <span className="cursor-blink" aria-hidden>
                 _
               </span>
             </h1>
             <p className="mx-auto mt-2 max-w-sm font-mono text-sm text-[var(--text-muted)]">
-              {t("notFound.body")}
+              {t(`${copy}.body`)}
             </p>
           </div>
 
           {/* Faux terminal readout for the retro vibe. */}
           <div className="w-full border border-[var(--border-subtle)] bg-[var(--surface-sunken)] p-3 text-left font-mono text-xs rounded-[var(--radius-inner)]">
-            <div className="text-[var(--text-muted)]">{t("notFound.term1")}</div>
-            <div className="text-[var(--primary)]">{t("notFound.term2")}</div>
+            <div className="text-[var(--text-muted)]">{t(`${copy}.term1`)}</div>
+            <div className="text-[var(--primary)]">{t(`${copy}.term2`)}</div>
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-2">
