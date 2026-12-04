@@ -21,6 +21,7 @@ os.environ["FORTY_TWO_CAMPUS_ID"] = "61"
 os.environ["GITHUB_REPO"] = ""
 os.environ["GITHUB_WRITE_TOKEN"] = ""
 os.environ["MAX_UPLOAD_MB"] = "5"
+os.environ["NOTIFICATION_RETENTION_DAYS"] = "7"
 
 from httpx import ASGITransport, AsyncClient  # noqa: E402
 from sqlalchemy.ext.asyncio import create_async_engine  # noqa: E402

@@ -6,6 +6,7 @@ from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import func, select
 
+from app.config import get_settings
 from app.database import get_sessionmaker
 from app.models.enums import NotificationType, PostCategory, PostNotify
 from app.models.notification import Notification
@@ -114,7 +115,7 @@ async def test_retention_excludes_and_purges_old(engine, users):
     alice, bob = users["alice"], users["bob"]
     notif_svc._last_purge_monotonic = -1e9  # force the throttled purge to run
     maker = get_sessionmaker()
-    old = datetime.now(timezone.utc) - timedelta(days=40)
+    old = datetime.now(timezone.utc) - timedelta(days=8)
     async with maker() as s:
         s.add(
             Notification(
@@ -125,13 +126,35 @@ async def test_retention_excludes_and_purges_old(engine, users):
         await s.commit()
     async with maker() as s:
         page = await notif_svc.list_notifications(s, user_id=bob.id, cursor=None, limit=20)
-        assert len(page.items) == 1  # the 40-day-old one is excluded
+        assert len(page.items) == 1  # the 8-day-old one is excluded
         assert await notif_svc.unread_count(s, bob.id) == 1
     async with maker() as s:
         total = await s.scalar(
             select(func.count(Notification.id)).where(Notification.recipient_id == bob.id)
         )
         assert total == 1  # and physically purged
+
+
+async def test_unread_count_purges_with_configured_retention(engine, users, monkeypatch):
+    alice, bob = users["alice"], users["bob"]
+    monkeypatch.setattr(get_settings(), "notification_retention_days", 20)
+    monkeypatch.setattr(notif_svc, "_last_purge_monotonic", -1e9)
+    maker = get_sessionmaker()
+    now = datetime.now(timezone.utc)
+    async with maker() as s:
+        for days in (10, 21):
+            s.add(
+                Notification(
+                    recipient_id=bob.id,
+                    actor_id=alice.id,
+                    type=NotificationType.FOLLOW,
+                    created_at=now - timedelta(days=days),
+                )
+            )
+        await s.commit()
+    async with maker() as s:
+        assert await notif_svc.unread_count(s, bob.id) == 1
+        assert await s.scalar(select(func.count(Notification.id))) == 1
 
 
 async def test_list_filter_by_kind(engine, users):

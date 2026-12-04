@@ -135,6 +135,11 @@ class Settings(BaseSettings):
     # each upload is held in memory (base64 plus decoded bytes).
     max_upload_mb: int = Field(default=5, ge=1, le=50, alias="MAX_UPLOAD_MB")
 
+    # Notifications older than this many days are hidden and then deleted.
+    notification_retention_days: int = Field(
+        default=7, ge=1, le=365, alias="NOTIFICATION_RETENTION_DAYS"
+    )
+
     @property
     def max_upload_bytes(self) -> int:
         return self.max_upload_mb * 1024 * 1024

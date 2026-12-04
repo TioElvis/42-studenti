@@ -9,6 +9,7 @@ from sqlalchemy import and_, delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from ..config import get_settings
 from ..models.comment import Comment
 from ..models.enums import NotificationType, PostNotify
 from ..models.follow import Follow
@@ -25,8 +26,8 @@ from ..schemas.user import UserPublic
 
 MAX_PAGE_SIZE = 50
 
-# Notifications older than this are hidden from reads and periodically purged.
-NOTIFICATION_RETENTION_DAYS = 30
+# Notifications older than NOTIFICATION_RETENTION_DAYS (env, see app/config.py)
+# are hidden from reads and periodically purged.
 _PURGE_EVERY_SECONDS = 3600.0
 # In-process throttle for the global purge (matches the app's other in-process
 # singletons like the rate limiter / WS manager). Idempotent if it double-runs.
@@ -36,7 +37,7 @@ _last_purge_monotonic = -1e9
 
 
 def _retention_cutoff() -> datetime:
-    return datetime.now(timezone.utc) - timedelta(days=NOTIFICATION_RETENTION_DAYS)
+    return datetime.now(timezone.utc) - timedelta(days=get_settings().notification_retention_days)
 
 
 async def _maybe_purge(session: AsyncSession) -> None:
@@ -174,6 +175,8 @@ async def list_notifications(
 
 
 async def unread_count(session: AsyncSession, user_id: int) -> int:
+    # The header bell polls this, so old rows go away without opening the list.
+    await _maybe_purge(session)
     count = await session.scalar(
         select(func.count(Notification.id)).where(
             Notification.recipient_id == user_id,
