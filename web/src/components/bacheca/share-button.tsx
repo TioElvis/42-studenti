@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { SITE_URL } from "@/lib/site";
 import { useI18n } from "@/providers/i18n-provider";
 
-/** Shares the deep link `/?post=<id>` (native share sheet, else clipboard). */
+/** Shares the post page `/post/<id>` (native share sheet, else clipboard). */
 export function ShareButton({ postId, size = "sm" }: { postId: number; size?: "sm" | "md" }) {
   const { t } = useI18n();
   const [copied, setCopied] = React.useState(false);
@@ -24,7 +24,7 @@ export function ShareButton({ postId, size = "sm" }: { postId: number; size?: "s
     e.stopPropagation();
     // The canonical site address (www in production), so previews resolve
     // without a redirect.
-    const url = `${SITE_URL}/?post=${postId}`;
+    const url = `${SITE_URL}/post/${postId}`;
     try {
       if (typeof navigator.share === "function" && window.matchMedia("(pointer: coarse)").matches) {
         await navigator.share({ url });

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import { Plus, Search, X } from "lucide-react";
 
 import { SectionHeading } from "@/components/chrome/section-heading";
@@ -10,7 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { CategoryPills } from "./category-pills";
 import { PostCard } from "./post-card";
 import { PostFormModal, type PostFormValues } from "./post-form-modal";
-import { PostDetailModal, type PostPatch } from "./post-detail-modal";
+import { restoreFeed, saveFeed, type PostPatch } from "./feed-cache";
 import { AttendeesDialog } from "./attendees-dialog";
 import { Sidebar } from "./sidebar";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -27,52 +28,28 @@ const MIN_SEARCH = 2; // shortest query the server filters on
 export function Feed() {
   const { user } = useAuth();
   const { t } = useI18n();
-  const [posts, setPosts] = React.useState<Post[]>([]);
+  const router = useRouter();
+  // Set when coming back from a post page: same posts, filters and scroll.
+  const [restored] = React.useState(() => restoreFeed(user?.id));
+  const [posts, setPosts] = React.useState<Post[]>(restored?.posts ?? []);
   // Empty set = no category filter ("Tutti"); any selected = show any-of.
-  const [categories, setCategories] = React.useState<Set<PostCategory>>(new Set());
-  const [sondaggiOnly, setSondaggiOnly] = React.useState(false);
+  const [categories, setCategories] = React.useState<Set<PostCategory>>(
+    restored?.categories ?? new Set(),
+  );
+  const [sondaggiOnly, setSondaggiOnly] = React.useState(restored?.sondaggiOnly ?? false);
   // Search box (raw text) and the debounced, trimmed query actually sent.
-  const [search, setSearch] = React.useState("");
-  const [q, setQ] = React.useState("");
-  const [loading, setLoading] = React.useState(true);
+  const [search, setSearch] = React.useState(restored?.search ?? "");
+  const [q, setQ] = React.useState(restored?.q ?? "");
+  const [loading, setLoading] = React.useState(!restored);
   const [loadingMore, setLoadingMore] = React.useState(false);
-  const [cursor, setCursor] = React.useState<number | null>(null);
-  const [hasMore, setHasMore] = React.useState(false);
+  const [cursor, setCursor] = React.useState<number | null>(restored?.cursor ?? null);
+  const [hasMore, setHasMore] = React.useState(restored?.hasMore ?? false);
   const [error, setError] = React.useState<string | null>(null);
 
   const [formOpen, setFormOpen] = React.useState(false);
   const [editing, setEditing] = React.useState<Post | null>(null);
-  const [detailPostId, setDetailPostId] = React.useState<number | null>(null);
   const [attendeesPostId, setAttendeesPostId] = React.useState<number | null>(null);
   const [pendingDelete, setPendingDelete] = React.useState<Post | null>(null);
-
-  // Deep link: /?post=<id> (e.g. from a notification) opens that post's thread.
-  React.useEffect(() => {
-    const raw = new URLSearchParams(window.location.search).get("post");
-    if (raw && /^\d+$/.test(raw)) setDetailPostId(Number(raw));
-  }, []);
-
-  // Keep the address bar in sync with the open post (/?post=<id>), so the URL
-  // is shareable; closing the thread restores the bare path.
-  const urlSynced = React.useRef(false);
-  React.useEffect(() => {
-    // Skip the first run so an incoming deep link isn't stripped before the
-    // mount effect above has applied it.
-    if (!urlSynced.current) {
-      urlSynced.current = true;
-      return;
-    }
-    const url = new URL(window.location.href);
-    const current = url.searchParams.get("post");
-    if (detailPostId != null) {
-      if (current === String(detailPostId)) return;
-      url.searchParams.set("post", String(detailPostId));
-    } else {
-      if (current == null) return;
-      url.searchParams.delete("post");
-    }
-    window.history.replaceState(window.history.state, "", url);
-  }, [detailPostId]);
 
   const matchesFilter = React.useCallback(
     (p: Post) =>
@@ -132,9 +109,36 @@ export function Feed() {
     }
   }, [categories, sondaggiOnly, q, t]);
 
+  // A restored feed skips the load until the filters (or language) change.
+  const restoredLoad = React.useRef(restored ? load : null);
   React.useEffect(() => {
+    if (restoredLoad.current === load) return;
+    restoredLoad.current = null;
     void load();
   }, [load]);
+
+  React.useEffect(() => {
+    if (!restored) return;
+    const id = requestAnimationFrame(() => window.scrollTo(0, restored.scrollY));
+    return () => cancelAnimationFrame(id);
+  }, [restored]);
+
+  function openPost(id: number) {
+    if (user) {
+      saveFeed({
+        userId: user.id,
+        posts,
+        categories,
+        sondaggiOnly,
+        search,
+        q,
+        cursor,
+        hasMore,
+        scrollY: window.scrollY,
+      });
+    }
+    router.push(`/post/${id}`);
+  }
 
   const loadMore = React.useCallback(async () => {
     if (loading || loadingMore || !hasMore || cursor == null) return;
@@ -415,7 +419,7 @@ export function Feed() {
                   key={post.id}
                   post={post}
                   index={i}
-                  onOpen={(p) => setDetailPostId(p.id)}
+                  onOpen={(p) => openPost(p.id)}
                   onLike={handleLike}
                   onRsvp={handleRsvp}
                   onPoll={handlePoll}
@@ -448,7 +452,7 @@ export function Feed() {
 
       <Sidebar
         className="order-1 lg:order-2"
-        onOpenPost={(id) => setDetailPostId(id)}
+        onOpenPost={openPost}
         onShowSondaggi={() => {
           setSondaggiOnly(true);
           window.scrollTo({ top: 0, behavior: "smooth" });
@@ -460,14 +464,6 @@ export function Feed() {
         onOpenChange={setFormOpen}
         editing={editing}
         onSubmit={handleSubmit}
-      />
-      <PostDetailModal
-        postId={detailPostId}
-        onOpenChange={(open) => {
-          if (!open) setDetailPostId(null);
-        }}
-        onPatch={patchPost}
-        onOpenAttendees={(id) => setAttendeesPostId(id)}
       />
       <AttendeesDialog
         postId={attendeesPostId}

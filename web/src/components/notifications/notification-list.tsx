@@ -21,7 +21,7 @@ const TEXT_KEY: Record<NotificationKind, string> = {
 
 function hrefFor(n: AppNotification): string {
   if (n.type === "follow") return `/u/${n.actor.login}`;
-  return n.post_id != null ? `/?post=${n.post_id}` : "/";
+  return n.post_id != null ? `/post/${n.post_id}` : "/";
 }
 
 /**

@@ -41,6 +41,17 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "**.cloudfront.net" },
     ],
   },
+  // Links shared before posts had their own page: /?post=<id>.
+  async redirects() {
+    return [
+      {
+        source: "/",
+        has: [{ type: "query", key: "post", value: "(?<id>\\d+)" }],
+        destination: "/post/:id",
+        permanent: false,
+      },
+    ];
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

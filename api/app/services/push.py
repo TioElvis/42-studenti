@@ -87,7 +87,7 @@ def _payload(notification: Notification, lang: str) -> str:
     if notification.type == NotificationType.FOLLOW:
         url = f"/u/{login}"
     elif notification.post_id is not None:
-        url = f"/?post={notification.post_id}"
+        url = f"/post/{notification.post_id}"
     else:
         url = "/"
     text = _TEXT.get(lang, _TEXT["it"])[notification.type]

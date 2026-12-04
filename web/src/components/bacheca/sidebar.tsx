@@ -20,7 +20,7 @@ export function Sidebar({
   onShowSondaggi,
 }: {
   className?: string;
-  /** Opens a post in the shared detail dialog (owned by the Feed). */
+  /** Opens a post's page (the Feed saves its state first). */
   onOpenPost?: (postId: number) => void;
   /** Activates the Sondaggi filter on the Bacheca (owned by the Feed). */
   onShowSondaggi?: () => void;

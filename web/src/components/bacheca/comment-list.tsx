@@ -65,10 +65,6 @@ export function CommentList({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="font-mono text-xs uppercase tracking-wide text-[var(--text-muted)]">
-        {t("comments.title", { n: comments.length })}
-      </div>
-
       {comments.length === 0 ? (
         <p className="border border-dashed border-[var(--border)] p-3 text-center font-mono text-xs text-[var(--text-muted)] rounded-[var(--radius-inner)]">
           {t("comments.empty")}
