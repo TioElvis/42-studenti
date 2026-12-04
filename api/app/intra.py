@@ -131,9 +131,22 @@ def common_core_level(user: object) -> float | None:
 
 
 def _parse_projects(user: object) -> tuple[ProjectInfo, ...]:
-    """Every project of every cursus (Piscine included): current first, then
+    """Every common-core project (never the Piscine): current first, then
     finished (newest first), then the rest."""
-    items = [p for p in (_extra(user).get("projects_users") or []) if isinstance(p, dict)]
+    core = _main_cursus(user)
+    if core is None:
+        return ()
+    cursus = core.get("cursus")
+    core_id = (
+        core.get("cursus_id")
+        or (cursus.get("id") if isinstance(cursus, dict) else None)
+        or _COMMON_CORE_CURSUS_ID
+    )
+    items = [
+        p
+        for p in (_extra(user).get("projects_users") or [])
+        if isinstance(p, dict) and core_id in (p.get("cursus_ids") or [])
+    ]
     ongoing_states = {"in_progress", "waiting_for_correction", "searching_a_group"}
     current = [p for p in items if p.get("status") in ongoing_states]
     finished = sorted(
