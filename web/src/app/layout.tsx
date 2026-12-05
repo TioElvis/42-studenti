@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   applicationName: "42 Studenti",
-  icons: { icon: "/favicon.ico?v=2", apple: "/icons/apple-touch-icon.png" },
+  icons: { icon: "/favicon.ico?v=3", apple: "/icons/apple-touch-icon.png" },
   appleWebApp: { capable: true, title: "42 Studenti" },
   keywords: ["42 Studenti", "42 Roma", "studenti 42 Roma", "eventi 42 Roma", "peer learning"],
   openGraph: {

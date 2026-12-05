@@ -1,4 +1,5 @@
 "use client";
+import { LogoMark } from "@/components/chrome/logo-mark";
 import { useTheme } from "@/providers/theme-provider";
 import { useI18n } from "@/providers/i18n-provider";
 import { cn } from "@/lib/utils";
@@ -17,13 +18,11 @@ export function Brand() {
     <div className="flex items-center gap-3.5">
       <div
         className={cn(
-          "font-display font-bold leading-none",
-          badge
-            ? cn(
-                "flex items-center justify-center border text-xl",
-                intra ? "h-10 w-12 rounded-[2px]" : "h-12 w-12 rounded-[14px]",
-              )
-            : "text-3xl",
+          badge &&
+            cn(
+              "flex items-center justify-center border",
+              intra ? "h-10 w-12 rounded-[2px]" : "h-12 w-12 rounded-[14px]",
+            ),
         )}
         style={{
           color: classicModern || intra
@@ -31,7 +30,7 @@ export function Brand() {
             : green
               ? "var(--status-online)"
               : "var(--primary)",
-          textShadow: green ? "var(--glow)" : "none",
+          filter: hacker ? "drop-shadow(var(--glow))" : undefined,
           background: intra
             ? "var(--ribbon-bg)"
             : classicModern
@@ -51,7 +50,7 @@ export function Brand() {
               : undefined,
         }}
       >
-        42
+        <LogoMark />
       </div>
       <div>
         <span className="font-[family-name:var(--font-ui)] text-sm font-bold tracking-wide">

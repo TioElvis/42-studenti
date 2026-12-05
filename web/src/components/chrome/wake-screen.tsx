@@ -4,6 +4,7 @@ import * as React from "react";
 
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/providers/auth-provider";
+import { LogoMark } from "@/components/chrome/logo-mark";
 import { useI18n } from "@/providers/i18n-provider";
 
 const EXPLAIN_AFTER_S = 15; // explain the free-hosting cold start
@@ -32,8 +33,8 @@ export function WakeScreen() {
       role="status"
       aria-live="polite"
     >
-      <div className="font-display text-6xl font-bold" style={{ color: "var(--primary)" }}>
-        42
+      <div style={{ color: "var(--primary)" }}>
+        <LogoMark size={64} />
       </div>
       <h1 className="font-display text-xl font-bold">{t("wake.title")}</h1>
       <p className="max-w-md font-mono text-sm text-[var(--text-muted)]">
