@@ -5,6 +5,7 @@ import { ArrowLeft } from "lucide-react";
 
 import { MENU_LINKS } from "./menu-links";
 import { useGoBack } from "@/lib/use-go-back";
+import { useAuth } from "@/providers/auth-provider";
 import { useI18n } from "@/providers/i18n-provider";
 
 const TITLE_KEYS: Record<string, string> = {
@@ -23,13 +24,20 @@ const TITLE_KEYS: Record<string, string> = {
 };
 
 /** Current page title, shown in the top bar of the compact layout, with a back
- * button on the pages reached from the Menu or the bell. */
+ * button on posts, on other students' profiles and on the pages reached from the
+ * Menu or the bell. */
 export function PageTitle() {
   const pathname = usePathname();
   const { t } = useI18n();
+  const { user } = useAuth();
   const fromMenu = MENU_LINKS.some((item) => item.href === pathname);
   const goBack = useGoBack(fromMenu ? "/menu" : "/");
-  const hasBack = fromMenu || pathname === "/notifiche";
+  const hasBack =
+    fromMenu ||
+    pathname === "/notifiche" ||
+    pathname.startsWith("/post/") ||
+    // Your own profile is a bottom bar tab: nothing to go back from.
+    (pathname.startsWith("/u/") && pathname !== `/u/${user?.login}`);
 
   const key = pathname.startsWith("/post/")
     ? "nav.post"

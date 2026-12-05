@@ -105,7 +105,7 @@ export function ProfileView({ login }: { login: string }) {
       <button
         type="button"
         onClick={goBack}
-        className="inline-flex w-fit items-center gap-1 font-mono text-xs text-[var(--text-muted)] hover:text-[var(--text)]"
+        className="inline-flex w-fit items-center gap-1 font-mono text-xs text-[var(--text-muted)] hover:text-[var(--text)] compact:hidden"
       >
         <ArrowLeft className="h-3.5 w-3.5" aria-hidden /> {t("profile.back")}
       </button>
