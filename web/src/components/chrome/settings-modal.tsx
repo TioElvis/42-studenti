@@ -5,6 +5,7 @@ import { Settings2, Check } from "lucide-react";
 
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { InstallSection } from "@/components/install/install-section";
 import { cn } from "@/lib/utils";
 import { useTheme, type Theme } from "@/providers/theme-provider";
 import { useI18n } from "@/providers/i18n-provider";
@@ -130,6 +131,8 @@ export function SettingsModal({ compact = false }: { compact?: boolean }) {
             );
           })}
         </div>
+
+        <InstallSection />
       </DialogContent>
     </Dialog>
   );

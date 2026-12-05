@@ -16,6 +16,7 @@ import { SettingsModal } from "@/components/chrome/settings-modal";
 import { UserMenu } from "@/components/chrome/user-menu";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { PushPrompt } from "@/components/notifications/push-prompt";
+import { InstallPrompt } from "@/components/install/install-prompt";
 
 /**
  * The authentication gate. Unauthenticated visitors only ever see <LoginGate>;
@@ -24,6 +25,9 @@ import { PushPrompt } from "@/components/notifications/push-prompt";
 export function AppFrame({ children }: { children: React.ReactNode }) {
   const { status } = useAuth();
   const { t } = useI18n();
+  // One popup at a time: notifications wait for the install invitation.
+  const [installDone, setInstallDone] = React.useState(false);
+  const finishInstall = React.useCallback(() => setInstallDone(true), []);
 
   if (status === "loading") {
     return <BootScreen />;
@@ -67,7 +71,8 @@ export function AppFrame({ children }: { children: React.ReactNode }) {
           {t("footer")}
         </div>
       </footer>
-      <PushPrompt />
+      <InstallPrompt onDone={finishInstall} />
+      {installDone && <PushPrompt />}
     </div>
   );
 }
