@@ -2,10 +2,11 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Plus, Search, X } from "lucide-react";
+import { ListFilter, Plus, Search, X } from "lucide-react";
 
 import { SectionHeading } from "@/components/chrome/section-heading";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CategoryPills } from "./category-pills";
@@ -50,6 +51,8 @@ export function Feed() {
   const [editing, setEditing] = React.useState<Post | null>(null);
   const [attendeesPostId, setAttendeesPostId] = React.useState<number | null>(null);
   const [pendingDelete, setPendingDelete] = React.useState<Post | null>(null);
+  const [filtersOpen, setFiltersOpen] = React.useState(false);
+  const filtering = categories.size > 0 || sondaggiOnly;
 
   const matchesFilter = React.useCallback(
     (p: Post) =>
@@ -325,69 +328,91 @@ export function Feed() {
     }
   }
 
+  function openNewPost() {
+    setEditing(null);
+    setFormOpen(true);
+  }
+
+  const categoryFilters = (
+    <CategoryPills
+      selected={categories}
+      onToggle={toggleCategory}
+      onClear={() => setCategories(new Set())}
+      trailing={
+        <button
+          type="button"
+          aria-pressed={sondaggiOnly}
+          onClick={() => setSondaggiOnly((v) => !v)}
+          className={cn(
+            "border px-3 py-1.5 font-mono text-xs transition-colors rounded-[var(--radius-pill)]",
+            sondaggiOnly
+              ? "border-[var(--border)] bg-[var(--primary)] text-[var(--primary-fg)] retro-shadow-sm"
+              : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-2)]",
+          )}
+        >
+          {t("cat.sondaggi")}
+        </button>
+      }
+    />
+  );
+
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.6fr_1fr]">
-      <section className="order-2 lg:order-1">
-        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+    <div className="grid grid-cols-1 gap-6 desktop:grid-cols-[1.6fr_1fr]">
+      <section>
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-3 compact:hidden">
           <SectionHeading label={t("bacheca.label")} desc={t("bacheca.desc")} />
-          <Button
-            onClick={() => {
-              setEditing(null);
-              setFormOpen(true);
-            }}
-          >
+          <Button onClick={openNewPost}>
             <Plus className="h-4 w-4" /> {t("bacheca.newMessage")}
           </Button>
         </div>
 
-        <div className="relative mb-3">
-          <Search
-            className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
-            aria-hidden
-          />
-          <Input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={t("bacheca.searchPlaceholder")}
-            aria-label={t("bacheca.searchPlaceholder")}
-            maxLength={64}
-            className="pl-8 pr-8"
-          />
-          {search && (
-            <button
-              type="button"
-              onClick={() => setSearch("")}
-              aria-label={t("bacheca.searchClear")}
-              className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text)]"
-            >
-              <X className="h-4 w-4" aria-hidden />
-            </button>
-          )}
-        </div>
-
-        <div className="mb-5">
-          <CategoryPills
-            selected={categories}
-            onToggle={toggleCategory}
-            onClear={() => setCategories(new Set())}
-            trailing={
+        <div className="mb-3 flex gap-2 compact:mb-4">
+          <div className="relative min-w-0 flex-1">
+            <Search
+              className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
+              aria-hidden
+            />
+            <Input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={t("bacheca.searchPlaceholder")}
+              aria-label={t("bacheca.searchPlaceholder")}
+              maxLength={64}
+              className="pl-8 pr-8"
+            />
+            {search && (
               <button
                 type="button"
-                aria-pressed={sondaggiOnly}
-                onClick={() => setSondaggiOnly((v) => !v)}
-                className={cn(
-                  "border px-3 py-1.5 font-mono text-xs transition-colors rounded-[var(--radius-pill)]",
-                  sondaggiOnly
-                    ? "border-[var(--border)] bg-[var(--primary)] text-[var(--primary-fg)] retro-shadow-sm"
-                    : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-2)]",
-                )}
+                onClick={() => setSearch("")}
+                aria-label={t("bacheca.searchClear")}
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text)]"
               >
-                {t("cat.sondaggi")}
+                <X className="h-4 w-4" aria-hidden />
               </button>
-            }
-          />
+            )}
+          </div>
+          <Button
+            size="icon"
+            className="h-auto w-10 shrink-0 desktop:hidden"
+            aria-label={t("bacheca.newMessage")}
+            onClick={openNewPost}
+          >
+            <Plus className="h-4 w-4" aria-hidden />
+          </Button>
+          <Button
+            size="icon"
+            variant={filtering ? "primary" : "outline"}
+            className="h-auto w-10 shrink-0 desktop:hidden"
+            aria-label={t("bacheca.filters")}
+            aria-pressed={filtering}
+            onClick={() => setFiltersOpen(true)}
+          >
+            <ListFilter className="h-4 w-4" aria-hidden />
+          </Button>
         </div>
+
+        <div className="mb-5 compact:hidden">{categoryFilters}</div>
 
         {loading ? (
           <div className="flex flex-col gap-4">
@@ -451,7 +476,7 @@ export function Feed() {
       </section>
 
       <Sidebar
-        className="order-1 lg:order-2"
+        className="compact:hidden"
         onOpenPost={openPost}
         onShowSondaggi={() => {
           setSondaggiOnly(true);
@@ -459,6 +484,11 @@ export function Feed() {
         }}
       />
 
+      <Dialog open={filtersOpen} onOpenChange={setFiltersOpen}>
+        <DialogContent title={t("bacheca.filters")} barTitle={t("bacheca.filtersBar")}>
+          {categoryFilters}
+        </DialogContent>
+      </Dialog>
       <PostFormModal
         open={formOpen}
         onOpenChange={setFormOpen}

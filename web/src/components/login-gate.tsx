@@ -7,7 +7,6 @@ import { Window, WindowBar } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { SettingsModal } from "@/components/chrome/settings-modal";
 import { TopRibbon } from "@/components/chrome/top-ribbon";
-import { StatusPill } from "@/components/chrome/status-pill";
 import { useI18n } from "@/providers/i18n-provider";
 import { loginUrl } from "@/lib/api";
 
@@ -34,13 +33,12 @@ export function LoginGate() {
           button is never clipped. The page itself never scrolls. */}
       <div className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-4 py-4">
         <div className="flex w-full max-w-md flex-col items-stretch gap-4">
-          <div className="flex items-center justify-between">
-            <StatusPill />
+          <div className="flex items-center justify-end">
             <SettingsModal compact />
           </div>
 
           <Window className="retro-shadow-lg overflow-hidden fade-up">
-            <WindowBar title="ACCEDI_AL_CAMPUS.EXE" />
+            <WindowBar title={t("login.bar")} />
             <div className="relative h-28 overflow-hidden border-b border-[var(--border)] sm:h-36">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -57,7 +55,7 @@ export function LoginGate() {
               }}
             />
             <div
-              className="absolute right-2 top-2 rotate-6 border px-2 py-0.5 font-display text-[9px] font-bold"
+              className="absolute right-2 top-2 rotate-6 border px-2 py-0.5 font-display text-[9px] font-bold rounded-[var(--radius-pill)]"
               style={{
                 background: "var(--primary)",
                 color: "var(--primary-fg)",
@@ -71,14 +69,14 @@ export function LoginGate() {
           <div className="flex flex-col gap-4 p-6 text-center">
             <div>
               <h1 className="font-display text-2xl font-bold">
-                42 Studenti<span className="cursor-blink">_</span>
+                42 Studenti
               </h1>
               <p className="mt-2 font-mono text-sm text-[var(--text-muted)]">{t("login.subtitle")}</p>
             </div>
 
             {errMsg && (
               <p
-                className="border px-3 py-2 text-sm"
+                className="border px-3 py-2 text-sm rounded-[var(--radius-inner)]"
                 style={{
                   borderColor: "var(--primary)",
                   background: "color-mix(in srgb, var(--primary) 12%, transparent)",

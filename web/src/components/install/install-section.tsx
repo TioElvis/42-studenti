@@ -8,12 +8,12 @@ import { Button } from "@/components/ui/button";
 import { isStandalone, useInstall } from "@/lib/install";
 import { useI18n } from "@/providers/i18n-provider";
 
-/** "Install the app" block of the settings modal. Hidden once installed. */
+/** "Install the app" block of the settings. Hidden once installed. */
 export function InstallSection() {
   const { t } = useI18n();
   const { canPrompt, justInstalled, promptInstall } = useInstall();
 
-  // Only rendered inside an open dialog, so `window` is always available.
+  // Rendered only client-side (open dialog or logged-in page): `window` exists.
   if (justInstalled || isStandalone()) return null;
 
   return (

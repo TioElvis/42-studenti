@@ -11,9 +11,15 @@
 @import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap");
 @import "tailwindcss";
 
-/* `app:` = installed app on phones and small tablets (bottom navigation). */
-@custom-variant app {
-  @media (display-mode: standalone) and (max-width: 1023px) {
+/* The two layouts. `compact:` = up to 1024px (mobile browser, small tablet,
+   installed app); `desktop:` = anything wider. */
+@custom-variant compact {
+  @media (max-width: 1024px) {
+    @slot;
+  }
+}
+@custom-variant desktop {
+  @media not all and (max-width: 1024px) {
     @slot;
   }
 }
@@ -131,7 +137,7 @@
   --grid-color: transparent;
   --grid-size: 24px;
   --scanline-opacity: 0;
-  --glow: 0 0 0 3px rgba(46, 139, 87, 0.18); /* soft ring on the status dot */
+  --glow: 0 0 0 3px rgba(46, 139, 87, 0.18);
 
   --cat-studio-bg: #dce8d0;      --cat-studio-fg: #2f4a22;
   --cat-cerco_team-bg: #f5d6d6;  --cat-cerco_team-fg: #7a2323;
@@ -450,29 +456,6 @@ button:disabled {
 /* ---------------------------------------------------------------------------
  * Animations (required by the spec)
  * ------------------------------------------------------------------------- */
-@keyframes pulse-dot {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.35; transform: scale(0.85); }
-}
-.status-dot {
-  width: 8px; height: 8px; border-radius: 50%;
-  background: var(--status-online);
-  box-shadow: var(--glow);
-  animation: pulse-dot 1.6s infinite;
-}
-
-@keyframes blink {
-  0%, 49% { opacity: 1; }
-  50%, 100% { opacity: 0; }
-}
-.cursor-blink {
-  animation: blink 1s steps(1) infinite;
-  color: var(--primary);
-  font-family: var(--font-display);
-}
-[data-theme="hacker"] .cursor-blink,
-[data-theme="hacker-modern"] .cursor-blink { color: var(--status-online); }
-
 /* Indeterminate progress bar of the wake screen (API cold start). */
 @keyframes wake-slide {
   0% { transform: translateX(-100%); }
@@ -561,6 +544,7 @@ button:disabled {
   border-left: 3px solid var(--primary);
   background: var(--surface-2);
   color: var(--text-muted);
+  border-radius: 0 var(--radius-inner) var(--radius-inner) 0;
 }
 .md-body blockquote > :first-child { margin-top: 0; }
 .md-body blockquote > :last-child { margin-bottom: 0; }
@@ -570,16 +554,24 @@ button:disabled {
   padding: 0.1em 0.35em;
   background: var(--surface-sunken);
   border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-button);
 }
 .md-body pre {
   overflow-x: auto;
   padding: 0.75em 1em;
   background: var(--surface-sunken);
   border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-inner);
 }
-.md-body pre code { padding: 0; border: 0; background: transparent; font-size: 0.85em; }
-.md-body img { max-width: 100%; height: auto; }
+.md-body pre code { padding: 0; border: 0; border-radius: 0; background: transparent; font-size: 0.85em; }
+.md-body img { max-width: 100%; height: auto; border-radius: var(--radius-inner); }
 .md-body .md-table { overflow-x: auto; }
 .md-body table { border-collapse: collapse; width: 100%; font-size: 0.85em; }
 .md-body th, .md-body td { border: 1px solid var(--border-subtle); padding: 0.4em 0.7em; text-align: left; vertical-align: top; }
 .md-body th { background: var(--surface-2); font-weight: 700; }
+
+/* Compact layout: no visible scrollbars, scrolling still works. */
+@media (max-width: 1024px) {
+  * { scrollbar-width: none; }
+  *::-webkit-scrollbar { display: none; }
+}

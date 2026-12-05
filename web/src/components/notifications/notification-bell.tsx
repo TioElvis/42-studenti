@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { Bell } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -8,10 +9,12 @@ import { api } from "@/lib/api";
 import { syncPush } from "@/lib/push";
 import { useI18n } from "@/providers/i18n-provider";
 import { NotificationDialog } from "./notification-dialog";
+import { NOTIFICATIONS_READ } from "./notification-list";
 
 const POLL_MS = 30_000;
 
-/** Header bell: polls the unread count and shows a badge. Opens the dialog. */
+/** Header bell: polls the unread count and shows a badge. Opens the dialog on
+ * desktop, the notifications page on compact screens. */
 export function NotificationBell() {
   const { t, lang } = useI18n();
   const [unread, setUnread] = React.useState(0);
@@ -41,6 +44,12 @@ export function NotificationBell() {
     };
   }, [refresh]);
 
+  React.useEffect(() => {
+    const clear = () => setUnread(0);
+    window.addEventListener(NOTIFICATIONS_READ, clear);
+    return () => window.removeEventListener(NOTIFICATIONS_READ, clear);
+  }, []);
+
   // Keep this browser's push subscription tied to the logged-in student and
   // language.
   React.useEffect(() => {
@@ -62,10 +71,16 @@ export function NotificationBell() {
         <Button
           variant="outline"
           size="icon"
+          className="compact:hidden"
           aria-label={t("notifications.trigger")}
           onClick={() => setOpen(true)}
         >
           <Bell className="h-4 w-4" />
+        </Button>
+        <Button asChild variant="outline" size="icon" className="desktop:hidden">
+          <Link href="/notifiche" aria-label={t("notifications.trigger")}>
+            <Bell className="h-4 w-4" />
+          </Link>
         </Button>
         {unread > 0 && (
           <span
@@ -77,11 +92,7 @@ export function NotificationBell() {
         )}
       </span>
 
-      <NotificationDialog
-        open={open}
-        onOpenChange={handleOpenChange}
-        onUnreadCleared={() => setUnread(0)}
-      />
+      <NotificationDialog open={open} onOpenChange={handleOpenChange} />
     </>
   );
 }

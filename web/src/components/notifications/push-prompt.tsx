@@ -65,7 +65,7 @@ export function PushPrompt() {
     <div
       role="dialog"
       aria-label={t("notifications.promptTitle")}
-      className="window retro-shadow fade-up fixed bottom-4 right-4 z-50 app:bottom-[calc(4.5rem+env(safe-area-inset-bottom))] w-[calc(100vw-2rem)] max-w-sm p-4"
+      className="window retro-shadow fade-up fixed bottom-4 right-4 z-50 compact:bottom-[calc(5.5rem+env(safe-area-inset-bottom))] w-[calc(100vw-2rem)] max-w-sm p-4"
     >
       <button
         type="button"

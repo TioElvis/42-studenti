@@ -200,8 +200,11 @@ export const api = {
   unfollowUser: (login: string) =>
     request<void>(`/users/${encodeURIComponent(login)}/follow`, { method: "DELETE" }),
 
-  listNotifications: (opts: { cursor?: number | null; filter?: NotificationFilter } = {}) => {
+  listNotifications: (
+    opts: { cursor?: number | null; filter?: NotificationFilter; limit?: number } = {},
+  ) => {
     const p = new URLSearchParams();
+    if (opts.limit != null) p.set("limit", String(opts.limit));
     if (opts.cursor != null) p.set("cursor", String(opts.cursor));
     if (opts.filter && opts.filter !== "all") p.set("filter", opts.filter);
     const qs = p.toString();

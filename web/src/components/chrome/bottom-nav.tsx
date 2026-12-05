@@ -1,12 +1,11 @@
 "use client";
 
-import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import * as Sheet from "@radix-ui/react-dialog";
-import { CalendarDays, House, LogOut, Menu, Users } from "lucide-react";
+import { CalendarDays, House, Menu, Users } from "lucide-react";
 
 import { Avatar } from "./avatar";
+import { MENU_LINKS } from "./menu-links";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/providers/auth-provider";
 import { useI18n } from "@/providers/i18n-provider";
@@ -15,104 +14,61 @@ const TABS = [
   { href: "/", key: "nav.bacheca", Icon: House },
   { href: "/eventi", key: "nav.eventi", Icon: CalendarDays },
   { href: "/studenti", key: "nav.studenti", Icon: Users },
-] as const;
-
-const MORE = [
-  { href: "/classifiche", key: "nav.classifiche" },
-  { href: "/materiale", key: "nav.materiale" },
-  { href: "/archivio", key: "nav.archivio" },
-  { href: "/club", key: "nav.club" },
-  { href: "/staff", key: "nav.staff" },
+  { href: "/menu", key: "nav.menu", Icon: Menu },
 ] as const;
 
 function itemClass(active: boolean) {
   return cn(
-    "flex h-14 min-w-0 cursor-pointer flex-col items-center justify-center gap-1 border-t-2 px-1 font-mono text-[10px]",
-    active
-      ? "border-[var(--primary)] font-bold text-[var(--primary)]"
-      : "border-transparent text-[var(--text-muted)]",
+    "flex h-12 flex-1 items-center justify-center rounded-full transition-colors",
+    active ? "bg-[var(--surface-2)] text-[var(--primary)]" : "text-[var(--text-muted)]",
   );
 }
 
-/** Bottom navigation of the installed app on phones and small tablets (shown
- * through the `app:` CSS variant). Sections that don't fit are under "More". */
+/** Floating pill navigation of the compact layout: icon tabs plus the student's
+ * avatar (profile). Everything else lives on the Menu page. */
 export function BottomNav() {
   const pathname = usePathname();
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const { t } = useI18n();
   if (!user) return null;
 
   const profile = `/u/${user.login}`;
-  const inMore = MORE.some((item) => item.href === pathname);
+  const inMenu = pathname === "/menu" || MENU_LINKS.some((item) => item.href === pathname);
 
   return (
     <nav
       aria-label={t("nav.section")}
-      className="fixed inset-x-0 bottom-0 z-40 hidden border-t border-[var(--border)] bg-[var(--surface)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] app:block"
+      className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] z-40 mx-auto flex max-w-md items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface)] p-1.5 retro-shadow-lg desktop:hidden"
     >
-      <div className="mx-auto grid max-w-md grid-cols-5">
-        {TABS.map(({ href, key, Icon }) => (
+      {TABS.map(({ href, key, Icon }) => {
+        const active = href === "/menu" ? inMenu : pathname === href;
+        return (
           <Link
             key={href}
             href={href}
-            aria-current={pathname === href ? "page" : undefined}
-            className={itemClass(pathname === href)}
+            aria-label={t(key)}
+            aria-current={active ? "page" : undefined}
+            className={itemClass(active)}
           >
-            <Icon className="h-5 w-5" aria-hidden />
-            <span className="max-w-full truncate">{t(key)}</span>
+            <Icon className="h-6 w-6" strokeWidth={active ? 2.5 : 2} aria-hidden />
           </Link>
-        ))}
-        <Link
-          href={profile}
-          aria-current={pathname === profile ? "page" : undefined}
-          className={itemClass(pathname === profile)}
+        );
+      })}
+      <Link
+        href={profile}
+        aria-label={t("nav.profile")}
+        aria-current={pathname === profile ? "page" : undefined}
+        className={itemClass(pathname === profile)}
+      >
+        <span
+          className={cn(
+            "flex rounded-[var(--radius-avatar)]",
+            pathname === profile && "ring-2 ring-[var(--primary)]",
+          )}
         >
-          <Avatar user={user} size={20} />
-          <span className="max-w-full truncate">{t("nav.profile")}</span>
-        </Link>
-
-        <Sheet.Root>
-          <Sheet.Trigger className={itemClass(inMore)}>
-            <Menu className="h-5 w-5" aria-hidden />
-            <span className="max-w-full truncate">{t("nav.more")}</span>
-          </Sheet.Trigger>
-          <Sheet.Portal>
-            <Sheet.Overlay className="fixed inset-0 z-[70] bg-black/55" />
-            <Sheet.Content
-              aria-describedby={undefined}
-              className="window fixed inset-x-0 bottom-0 z-[80] mx-auto flex max-h-[85dvh] max-w-md flex-col gap-1 overflow-y-auto p-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] focus:outline-none"
-            >
-              <Sheet.Title className="px-3 py-1 font-display text-sm font-bold">
-                {t("nav.more")}
-              </Sheet.Title>
-              {MORE.map((item) => (
-                <Sheet.Close asChild key={item.href}>
-                  <Link
-                    href={item.href}
-                    aria-current={pathname === item.href ? "page" : undefined}
-                    className={cn(
-                      "px-3 py-3 font-mono text-sm rounded-[var(--radius-button)]",
-                      pathname === item.href
-                        ? "bg-[var(--primary)] text-[var(--primary-fg)]"
-                        : "text-[var(--text)]",
-                    )}
-                  >
-                    {t(item.key)}
-                  </Link>
-                </Sheet.Close>
-              ))}
-              <button
-                type="button"
-                onClick={() => void logout()}
-                className="flex cursor-pointer items-center gap-2 border-t border-[var(--border)] px-3 py-3 font-mono text-sm text-[var(--primary)]"
-              >
-                <LogOut className="h-4 w-4" aria-hidden />
-                {t("userMenu.logout")}
-              </button>
-            </Sheet.Content>
-          </Sheet.Portal>
-        </Sheet.Root>
-      </div>
+          <Avatar user={user} size={28} />
+        </span>
+      </Link>
     </nav>
   );
 }

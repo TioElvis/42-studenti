@@ -129,7 +129,7 @@ export function ProfileView({ login }: { login: string }) {
                 <div className="font-mono text-sm text-[var(--text-muted)]">@{profile.login}</div>
                 <div className="mt-2 flex flex-wrap items-center justify-center gap-2 font-mono text-[11px] text-[var(--text-muted)] sm:justify-start">
                   {profile.is_me && (
-                    <span className="border border-[var(--primary)] px-1.5 py-0.5 text-[var(--primary)]">
+                    <span className="border border-[var(--primary)] px-1.5 py-0.5 text-[var(--primary)] rounded-[var(--radius-pill)]">
                       {t("profile.me")}
                     </span>
                   )}

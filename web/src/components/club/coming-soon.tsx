@@ -20,7 +20,7 @@ export function ClubComingSoon() {
       <SectionHeading label={t("club.label")} desc={t("club.desc")} />
 
       <Window className="retro-shadow-lg mb-6 overflow-hidden">
-        <WindowBar title="WORK_IN_PROGRESS.EXE" />
+        <WindowBar title="WORK IN PROGRESS.EXE" />
         <div className="flex flex-col items-center gap-3 px-6 py-10 text-center">
           <div
             className="flex h-14 w-14 items-center justify-center border border-[var(--border)] bg-[var(--surface-2)] rounded-[var(--radius-inner)]"
@@ -30,10 +30,9 @@ export function ClubComingSoon() {
           </div>
           <h3 className="font-display text-2xl font-bold">
             {t("club.soonTitle")}
-            <span className="cursor-blink">_</span>
           </h3>
           <p
-            className="max-w-md border px-4 py-2 font-mono text-sm"
+            className="max-w-md border px-4 py-2 font-mono text-sm rounded-[var(--radius-inner)]"
             style={{
               borderColor: "var(--cat-evento_casuale-fg)",
               background: "var(--cat-evento_casuale-bg)",

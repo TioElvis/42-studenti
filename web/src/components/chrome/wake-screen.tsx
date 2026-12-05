@@ -38,7 +38,6 @@ export function WakeScreen() {
       <h1 className="font-display text-xl font-bold">{t("wake.title")}</h1>
       <p className="max-w-md font-mono text-sm text-[var(--text-muted)]">
         {t("wake.body")}
-        <span className="cursor-blink">_</span>
       </p>
 
       {/* Indeterminate bar: we can't know how long the host needs. */}

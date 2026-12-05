@@ -31,9 +31,6 @@ export function NotFoundContent({ variant = "page" }: { variant?: "page" | "post
           <div>
             <h1 className="font-display text-2xl font-bold">
               {t(`${copy}.title`)}
-              <span className="cursor-blink" aria-hidden>
-                _
-              </span>
             </h1>
             <p className="mx-auto mt-2 max-w-sm font-mono text-sm text-[var(--text-muted)]">
               {t(`${copy}.body`)}

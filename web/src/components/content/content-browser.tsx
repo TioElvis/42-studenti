@@ -303,7 +303,7 @@ export function ContentBrowser({
 
   return (
     <section>
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-3 compact:justify-end">
         <SectionHeading label={t(labelKey)} desc={t(descKey)} />
         {canContribute && (
           <Button
@@ -315,7 +315,7 @@ export function ContentBrowser({
         )}
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,320px)_1fr]">
+      <div className="grid grid-cols-1 gap-4 desktop:grid-cols-[minmax(0,320px)_1fr]">
         {/* File list */}
         <Window className="retro-shadow self-start">
           <WindowBar title={bar} />

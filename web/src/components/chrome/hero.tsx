@@ -7,8 +7,8 @@ import { useI18n } from "@/providers/i18n-provider";
 export function Hero() {
   const { t } = useI18n();
   return (
-    <Window className="retro-shadow mb-8 overflow-hidden">
-      <WindowBar title="ROMA_PIXEL.BMP — 320x160" />
+    <Window className="retro-shadow mb-8 overflow-hidden compact:hidden">
+      <WindowBar title="ROMA PIXEL.BMP — 320x160" />
       <div className="relative h-44 overflow-hidden border-b border-[var(--border)] sm:h-56">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
@@ -33,7 +33,7 @@ export function Hero() {
           </p>
         </div>
         <div
-          className="absolute right-3 top-3 rotate-6 border px-2 py-1 font-display text-[10px] font-bold"
+          className="absolute right-3 top-3 rotate-6 border px-2 py-1 font-display text-[10px] font-bold rounded-[var(--radius-pill)]"
           style={{
             background: "var(--primary)",
             color: "var(--primary-fg)",

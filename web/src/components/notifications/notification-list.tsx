@@ -24,18 +24,21 @@ function hrefFor(n: AppNotification): string {
   return n.post_id != null ? `/post/${n.post_id}` : "/";
 }
 
+/** Window event telling the header bell that everything has been read. */
+export const NOTIFICATIONS_READ = "notifications:read";
+
 /**
- * The paginated notification list for one filter tab. Pure list (the dialog
- * provides the window chrome). On its first successful load it clears the
- * unread badge once, via `onUnreadCleared`.
+ * The notification list for one filter tab: paginated, or only the latest
+ * `limit` items. Pure list (the caller provides the window chrome). On its
+ * first successful load it marks everything read, once.
  */
 export function NotificationList({
   filter,
-  onUnreadCleared,
+  limit,
   onItemClick,
 }: {
   filter: NotificationFilter;
-  onUnreadCleared: () => void;
+  limit?: number;
   onItemClick?: () => void;
 }) {
   const { t, lang } = useI18n();
@@ -51,7 +54,7 @@ export function NotificationList({
     setItems(null);
     setError(null);
     api
-      .listNotifications({ filter })
+      .listNotifications({ filter, limit })
       .then((page) => {
         if (!active) return;
         setItems(page.items);
@@ -59,7 +62,10 @@ export function NotificationList({
         // Clear the unread badge once, on the first load after opening.
         if (!clearedRef.current && page.unread > 0) {
           clearedRef.current = true;
-          void api.markNotificationsRead().then(onUnreadCleared).catch(() => {});
+          void api
+            .markNotificationsRead()
+            .then(() => window.dispatchEvent(new Event(NOTIFICATIONS_READ)))
+            .catch(() => {});
         }
       })
       .catch(() => {
@@ -68,7 +74,7 @@ export function NotificationList({
     return () => {
       active = false;
     };
-  }, [filter, t, onUnreadCleared]);
+  }, [filter, limit, t]);
 
   async function loadMore() {
     if (cursor == null || loadingMore) return;
@@ -132,7 +138,7 @@ export function NotificationList({
         ))}
       </ul>
 
-      {cursor != null && (
+      {limit == null && cursor != null && (
         <div className="mt-3 flex justify-center">
           <Button variant="outline" size="sm" onClick={loadMore} disabled={loadingMore}>
             {t("notifications.loadMore")}

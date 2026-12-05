@@ -27,17 +27,9 @@ export function Sidebar({
 }) {
   return (
     <aside className={cn("flex min-w-0 flex-col gap-4", className)}>
-      {/* On mobile: MESSAGGIO FISSATO first, then the events / community cards.
-          On lg: keep the cards on top of the sidebar column. */}
-      <div className="order-1 lg:order-3">
-        <PinnedNotice />
-      </div>
-      <div className="order-2 lg:order-1">
-        <UpcomingEvents />
-      </div>
-      <div className="order-3 lg:order-2">
-        <CommunityEvents onOpenPost={onOpenPost} onShowSondaggi={onShowSondaggi} />
-      </div>
+      <UpcomingEvents />
+      <CommunityEvents onOpenPost={onOpenPost} onShowSondaggi={onShowSondaggi} />
+      <PinnedNotice />
     </aside>
   );
 }

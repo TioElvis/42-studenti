@@ -12,8 +12,8 @@ import type { NotificationSettings, PostNotify } from "@/lib/types";
 import { useBrowserPush } from "./use-browser-push";
 
 const POST_OPTIONS: { id: PostNotify; key: string }[] = [
-  { id: "followed", key: "notifications.postsFollowed" },
   { id: "all", key: "notifications.postsAll" },
+  { id: "followed", key: "notifications.postsFollowed" },
   { id: "off", key: "notifications.postsOff" },
 ];
 

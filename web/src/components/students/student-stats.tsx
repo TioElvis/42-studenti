@@ -165,7 +165,6 @@ export function StudentStats() {
             ) : preparing ? (
               <p className="font-mono text-sm text-[var(--text-muted)]">
                 {t("stats.preparing")}
-                <span className="cursor-blink">_</span>
               </p>
             ) : (
               <>
