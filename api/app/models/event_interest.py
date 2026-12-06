@@ -8,12 +8,14 @@ unique constraint makes an RSVP idempotent (one per student per event).
 
 from __future__ import annotations
 
+import uuid
+
 from typing import TYPE_CHECKING
 
 from sqlalchemy import BigInteger, ForeignKey, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from .base import Base, TimestampMixin
+from .base import Base, TimestampMixin, new_id
 
 if TYPE_CHECKING:
     from .user import User
@@ -23,8 +25,8 @@ class EventInterest(Base, TimestampMixin):
     __tablename__ = "event_interests"
     __table_args__ = (UniqueConstraint("user_id", "event_id", name="uq_event_interest"),)
 
-    id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int] = mapped_column(
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=new_id)
+    user_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
     )
     event_id: Mapped[int] = mapped_column(BigInteger, index=True, nullable=False)

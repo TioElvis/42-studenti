@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from uuid import UUID
+
 import asyncio
 import json
 import logging
@@ -45,7 +47,7 @@ _TEXT: dict[str, dict[NotificationType, str]] = {
 }
 
 
-async def subscribe(session: AsyncSession, *, user_id: int, data: PushSubscriptionIn) -> None:
+async def subscribe(session: AsyncSession, *, user_id: UUID, data: PushSubscriptionIn) -> None:
     """Save this browser for ``user_id``. An already known endpoint is updated and
     moves to the caller (another student logged in on the same browser)."""
     sub = await session.scalar(
@@ -63,7 +65,7 @@ async def subscribe(session: AsyncSession, *, user_id: int, data: PushSubscripti
     stale = await session.scalars(
         select(PushSubscription.id)
         .where(PushSubscription.user_id == user_id, PushSubscription.id != sub.id)
-        .order_by(PushSubscription.id.desc())
+        .order_by(PushSubscription.created_at.desc(), PushSubscription.id.desc())
         .offset(MAX_SUBSCRIPTIONS_PER_USER - 1)
     )
     stale_ids = list(stale)
@@ -72,7 +74,7 @@ async def subscribe(session: AsyncSession, *, user_id: int, data: PushSubscripti
     await session.commit()
 
 
-async def unsubscribe(session: AsyncSession, *, user_id: int, endpoint: str) -> None:
+async def unsubscribe(session: AsyncSession, *, user_id: UUID, endpoint: str) -> None:
     """Forget one of the caller's browsers (a no-op for anyone else's)."""
     await session.execute(
         delete(PushSubscription).where(
@@ -114,7 +116,7 @@ def _send(settings: Settings, subscription: dict, payload: str) -> None:
     )
 
 
-async def deliver(notification_ids: list[int]) -> None:
+async def deliver(notification_ids: list[UUID]) -> None:
     """Push the given notifications to their recipients' browsers.
 
     Meant to run after the response is sent, so it opens its own sessions and
@@ -143,7 +145,7 @@ async def deliver(notification_ids: list[int]) -> None:
 
         limit = asyncio.Semaphore(_CONCURRENCY)
 
-        async def _one(sub_id: int, subscription: dict, payload: str) -> int | None:
+        async def _one(sub_id: UUID, subscription: dict, payload: str) -> UUID | None:
             async with limit:
                 try:
                     await asyncio.to_thread(_send, settings, subscription, payload)

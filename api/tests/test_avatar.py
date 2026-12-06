@@ -65,11 +65,8 @@ async def test_requires_login(engine):
 
 async def test_login_keeps_funny_picture(engine):
     profile = users_service.IntraProfile(
-        intra_id=7,
         login="carla",
-        email=None,
         display_name="Carla",
-        avatar_url="https://cdn.intra.42.fr/carla.jpg",
         campus="Roma",
     )
     funny = funny_avatar_url(AvatarStyle.SURPRISE)
@@ -79,7 +76,7 @@ async def test_login_keeps_funny_picture(engine):
         user = await users_service.upsert_from_intra(s, profile)
         assert user.avatar_url == funny
         user = await users_service.set_funny_avatar(s, user, None)
-        assert user.avatar_url == profile.avatar_url
+        assert user.avatar_url is None
 
 
 async def test_event_attendees_show_funny_picture(engine, users):
@@ -91,5 +88,5 @@ async def test_event_attendees_show_funny_picture(engine, users):
     async with get_sessionmaker()() as s:
         await users_service.set_funny_avatar(s, users["alice"], funny)
         shown = await events_service.with_funny_avatars(s, people)
-    assert [p.avatar_url for p in shown] == [funny, "https://cdn.intra.42.fr/s.jpg"]
+    assert [p.avatar_url for p in shown] == [funny, None]  # no 42 photo leaks
     assert people[0].avatar_url.endswith("alice.jpg")  # cached list untouched

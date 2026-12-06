@@ -7,6 +7,8 @@ token can't downgrade to ``alg: none`` or an unexpected algorithm.
 
 from __future__ import annotations
 
+from uuid import UUID
+
 from datetime import datetime, timedelta, timezone
 
 from fastapi import Response
@@ -20,7 +22,7 @@ class TokenError(Exception):
 
 
 def create_access_token(
-    settings: Settings, *, user_id: int, login: str, token_version: int = 0
+    settings: Settings, *, user_id: UUID, login: str, token_version: int = 0
 ) -> str:
     now = datetime.now(timezone.utc)
     payload = {
@@ -34,12 +36,12 @@ def create_access_token(
     return jwt.encode(payload, settings.jwt_secret, algorithm=settings.jwt_algorithm)
 
 
-def decode_access_token(settings: Settings, token: str) -> int:
+def decode_access_token(settings: Settings, token: str) -> UUID:
     """Return the user id from a valid token, else raise ``TokenError``."""
     return decode_claims(settings, token)[0]
 
 
-def decode_claims(settings: Settings, token: str) -> tuple[int, int]:
+def decode_claims(settings: Settings, token: str) -> tuple[UUID, int]:
     """Return ``(user_id, token_version)`` from a valid token, else raise.
 
     Tokens issued before versions existed carry no ``tv`` and count as 0."""
@@ -54,12 +56,14 @@ def decode_claims(settings: Settings, token: str) -> tuple[int, int]:
     except JWTError as exc:
         raise TokenError("Invalid or expired session token") from exc
     sub = payload.get("sub")
-    if not sub or not str(sub).isdigit():
-        raise TokenError("Token subject is missing or malformed")
+    try:
+        user_id = UUID(str(sub))
+    except ValueError as exc:
+        raise TokenError("Token subject is missing or malformed") from exc
     tv = payload.get("tv", 0)
     if not isinstance(tv, int) or isinstance(tv, bool):
         raise TokenError("Token version is malformed")
-    return int(sub), tv
+    return user_id, tv
 
 
 def set_auth_cookie(response: Response, settings: Settings, token: str) -> None:

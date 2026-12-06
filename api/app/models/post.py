@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+import uuid
+
 from typing import TYPE_CHECKING
 
 from sqlalchemy import Boolean, Enum as SAEnum
 from sqlalchemy import ForeignKey, Index, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from .base import Base, TimestampMixin
+from .base import Base, TimestampMixin, new_id
 from .enums import PollMode, PostCategory, PostType
 
 if TYPE_CHECKING:
@@ -23,8 +25,8 @@ class Post(Base, TimestampMixin):
     __tablename__ = "posts"
     __table_args__ = (Index("ix_posts_created_at", "created_at"),)
 
-    id: Mapped[int] = mapped_column(primary_key=True)
-    author_id: Mapped[int] = mapped_column(
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=new_id)
+    author_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
     )
     title: Mapped[str | None] = mapped_column(String(140), nullable=True)

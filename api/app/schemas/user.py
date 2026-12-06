@@ -2,17 +2,19 @@
 
 from __future__ import annotations
 
+from uuid import UUID
+
 from pydantic import BaseModel, ConfigDict
 
 from ..models.enums import AvatarStyle
 
 
 class UserPublic(BaseModel):
-    """A user as shown to other students (no email)."""
+    """A user as shown to other students (login, name, funny picture)."""
 
     model_config = ConfigDict(from_attributes=True)
 
-    id: int
+    id: UUID
     login: str
     display_name: str | None = None
     avatar_url: str | None = None
@@ -20,10 +22,8 @@ class UserPublic(BaseModel):
 
 
 class UserMe(UserPublic):
-    """The authenticated user's own profile (includes email)."""
+    """The authenticated user's own profile ."""
 
-    email: str | None = None
-    intra_id: int
     has_funny_avatar: bool = False
 
 

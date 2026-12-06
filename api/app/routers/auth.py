@@ -211,16 +211,12 @@ async def _fetch_profile(token: str) -> IntraProfile:
 
 
 def _parse_me(data: dict) -> IntraProfile:
-    intra_id = data.get("id")
     login = data.get("login")
-    if not isinstance(intra_id, int) or not isinstance(login, str):
+    if not isinstance(login, str) or not login:
         raise AuthFlowError("unexpected /me payload")
     return IntraProfile(
-        intra_id=intra_id,
         login=login,
-        email=data.get("email"),
         display_name=data.get("displayname") or data.get("usual_full_name"),
-        avatar_url=_extract_avatar(data),
         campus=_extract_campus(data),
         campus_ids=_extract_campus_ids(data),
     )
@@ -236,22 +232,6 @@ def _extract_campus_ids(data: dict) -> frozenset[int]:
         if isinstance(cu, dict) and isinstance(cu.get("campus_id"), int):
             ids.add(cu["campus_id"])
     return frozenset(ids)
-
-
-def _extract_avatar(data: dict) -> str | None:
-    image = data.get("image")
-    if isinstance(image, dict):
-        link = image.get("link")
-        if isinstance(link, str):
-            return link
-        versions = image.get("versions")
-        if isinstance(versions, dict):
-            for key in ("medium", "small", "large", "micro"):
-                if isinstance(versions.get(key), str):
-                    return versions[key]
-    if isinstance(data.get("image_url"), str):
-        return data["image_url"]
-    return None
 
 
 def _extract_campus(data: dict) -> str | None:

@@ -54,7 +54,7 @@ async def test_events_feed_returns_only_upcoming(client):
         ).mock(return_value=Response(200, json=EVENTS_PAYLOAD))
         # Reconciliation reads the user's real 42 registrations (none here).
         mock.route(
-            method="GET", url__startswith="https://api.intra.42.fr/v2/events_users"
+            method="GET", url__startswith="https://api.intra.42.fr/v2/users/alice/events_users"
         ).mock(return_value=Response(200, json=[]))
 
         resp = await client.get("/events")
@@ -119,7 +119,7 @@ async def test_events_internal_external_flag(client):
             method="GET", url__startswith="https://api.intra.42.fr/v2/campus/61/events"
         ).mock(return_value=Response(200, json=_SCOPE_PAYLOAD))
         mock.route(
-            method="GET", url__startswith="https://api.intra.42.fr/v2/events_users"
+            method="GET", url__startswith="https://api.intra.42.fr/v2/users/alice/events_users"
         ).mock(return_value=Response(200, json=[]))
         resp = await client.get("/events")
 
@@ -167,7 +167,7 @@ async def test_attendees_listed_from_42(client):
     assert resp.status_code == 200
     assert resp.json() == [
         {"login": "amy", "display_name": "Amy Adams", "avatar_url": None},
-        {"login": "zed", "display_name": "Zed Z", "avatar_url": "https://x/z.jpg"},
+        {"login": "zed", "display_name": "Zed Z", "avatar_url": None},  # 42 photo ignored,
     ]
     assert again.json() == resp.json() and users.call_count == 1
     deps._events_provider = None

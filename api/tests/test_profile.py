@@ -22,7 +22,6 @@ def _info(login="alice", campus_ids=frozenset({CAMPUS}), **over) -> IntraUserInf
     base = dict(
         login=login,
         display_name="Alice 42",
-        avatar_url="https://cdn.intra.42.fr/alice.jpg",
         campus="Rome",
         campus_ids=campus_ids,
         level=7.42,
@@ -61,9 +60,6 @@ async def test_own_profile_identity_from_42_and_activity(engine, users):
     alice, bob = users["alice"], users["bob"]
     maker = get_sessionmaker()
     async with maker() as s:
-        (await s.get(User, alice.id)).login_count = 7
-        await s.commit()
-    async with maker() as s:
         p1 = await _post(s, alice, "uno")
         await _post(s, alice, "due")
         bob_post = await _post(s, bob, "x")
@@ -88,7 +84,8 @@ async def test_own_profile_identity_from_42_and_activity(engine, users):
     assert prof.intra.projects[0].name == "libft" and prof.intra.projects[0].validated is True
     assert prof.intra.achievements == ["Welcome"]
     assert prof.activity.posts == 2 and prof.activity.daje_received == 1
-    assert prof.activity.comments == 1 and prof.activity.logins == 7
+    assert prof.activity.comments == 1
+    assert prof.avatar_url is None  # no funny picture chosen, and the 42 photo is never shown
 
 
 async def test_other_campus_is_404(engine, users):
@@ -126,4 +123,4 @@ async def test_42roma_student_without_app_account_has_zero_activity(engine, user
             s, settings=get_settings(), provider=_Provider(_info(login="newbie")),
             viewer=users["alice"], login="newbie",
         )
-    assert prof.is_me is False and prof.activity.posts == 0 and prof.activity.logins == 0
+    assert prof.is_me is False and prof.activity.posts == 0

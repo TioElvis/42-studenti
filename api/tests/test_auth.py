@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from uuid import UUID
 from urllib.parse import parse_qs, urlsplit
 
 import respx
@@ -10,7 +11,7 @@ from httpx import ASGITransport, AsyncClient, Response
 from app.main import create_app
 
 ME_PAYLOAD = {
-    "id": 2001,
+    "id": 2001,  # sent by 42, never stored
     "login": "rspqr",
     "email": "rspqr@student.42roma.it",
     "displayname": "Romolo SPQR",
@@ -53,7 +54,9 @@ async def test_full_login_flow_sets_cookie_and_creates_user(engine):
         body = me.json()
         assert body["login"] == "rspqr"
         assert body["campus"] == "Rome"
-        assert body["avatar_url"].endswith("rspqr.jpg")
+        assert body["avatar_url"] is None  # the 42 photo is never kept
+        assert not {"email", "intra_id"} & body.keys()
+        UUID(body["id"])
 
 
 async def test_callback_rejects_other_campus(engine):

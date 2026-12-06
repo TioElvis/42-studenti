@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from uuid import UUID
+
 from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -125,7 +127,7 @@ class PostAuthor(UserPublic):
 class PollOptionOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    id: int
+    id: UUID
     text: str
     vote_count: int = 0
     voted_by_me: bool = False
@@ -134,18 +136,18 @@ class PollOptionOut(BaseModel):
 class PollState(BaseModel):
     """Response of a vote toggle: the post's options with fresh counts."""
 
-    post_id: int
+    post_id: UUID
     options: list[PollOptionOut]
 
 
 class PollVoteIn(BaseModel):
-    option_id: int = Field(ge=1)
+    option_id: UUID
 
 
 class PostOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    id: int
+    id: UUID
     title: str | None
     content: str
     category: PostCategory
@@ -174,7 +176,7 @@ class PostPage(BaseModel):
     """A page of posts for cursor-based infinite scroll."""
 
     items: list[PostOut]
-    next_cursor: int | None = None
+    next_cursor: UUID | None = None
 
 
 class LikeState(BaseModel):

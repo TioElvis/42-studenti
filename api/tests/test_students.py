@@ -35,7 +35,7 @@ async def _add_many(n: int):
 
     async with get_sessionmaker()() as s:
         s.add_all(
-            User(intra_id=2000 + i, login=f"stud{i:02d}", display_name=f"Studente {i}")
+            User(login=f"stud{i:02d}", display_name=f"Studente {i}")
             for i in range(n)
         )
         await s.commit()

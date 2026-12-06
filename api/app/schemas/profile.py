@@ -14,7 +14,6 @@ class ActivityStats(BaseModel):
     comments: int
     daje_received: int  # likes received across their own posts
     rsvps: int
-    logins: int
 
 
 class ProjectInfo(BaseModel):

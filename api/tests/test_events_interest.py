@@ -37,6 +37,9 @@ async def test_subscribe_then_unsubscribe(engine, users):
     maker = get_sessionmaker()
 
     with respx.mock(assert_all_called=False) as mock:
+        mock.get("https://api.intra.42.fr/v2/me").mock(
+            return_value=Response(200, json={"id": 4242, "login": "alice"})
+        )
         post = mock.post(EVENTS_USERS_URL).mock(
             return_value=Response(201, json={"id": 999, "event_id": 42})
         )
@@ -49,6 +52,7 @@ async def test_subscribe_then_unsubscribe(engine, users):
             )
         assert interested is True
         assert post.called
+        assert b'4242' in post.calls[0].request.content  # id read from /me, not stored
         # The 42 registration id is stored locally for later cancellation.
         async with maker() as s:
             row = (await _interest(s, alice_id, 42))

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from uuid import UUID
+
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Query, Response, status
@@ -35,7 +37,7 @@ _FILTER_KINDS: dict[str, set[NotificationType]] = {
 async def list_notifications(
     session: SessionDep,
     user: CurrentUser,
-    cursor: int | None = Query(default=None, ge=1),
+    cursor: UUID | None = Query(default=None),
     limit: int = Query(default=20, ge=1, le=50),
     filter: Literal["all", "posts", "comments", "follows"] = Query(default="all"),
 ) -> NotificationPage:

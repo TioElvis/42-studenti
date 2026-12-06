@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from uuid import UUID
+
 from collections.abc import Iterable
 
 from sqlalchemy import func, select
@@ -61,7 +63,7 @@ async def local_count(session: AsyncSession, event_id: int) -> int:
 async def reconcile_registrations(
     session: AsyncSession,
     *,
-    user_id: int,
+    user_id: UUID,
     feed_event_ids: list[int],
     intra_regs: dict[int, int],
 ) -> None:
@@ -84,18 +86,18 @@ async def reconcile_registrations(
     local = {r.event_id: r for r in rows}
     changed = False
     for eid in feed_event_ids:
-        intra_id = intra_regs.get(eid)
+        eu_id = intra_regs.get(eid)
         row = local.get(eid)
-        if intra_id is not None and row is None:
+        if eu_id is not None and row is None:
             session.add(
-                EventInterest(user_id=user_id, event_id=eid, intra_events_user_id=intra_id)
+                EventInterest(user_id=user_id, event_id=eid, intra_events_user_id=eu_id)
             )
             changed = True
-        elif intra_id is None and row is not None:
+        elif eu_id is None and row is not None:
             await session.delete(row)
             changed = True
-        elif intra_id is not None and row is not None and row.intra_events_user_id != intra_id:
-            row.intra_events_user_id = intra_id
+        elif eu_id is not None and row is not None and row.intra_events_user_id != eu_id:
+            row.intra_events_user_id = eu_id
             changed = True
     if changed:
         await session.commit()
@@ -114,7 +116,7 @@ async def counts_for(session: AsyncSession, event_ids: Iterable[int]) -> dict[in
 
 
 async def interested_ids(
-    session: AsyncSession, *, user_id: int, event_ids: Iterable[int]
+    session: AsyncSession, *, user_id: UUID, event_ids: Iterable[int]
 ) -> set[int]:
     ids = list(event_ids)
     if not ids:
@@ -130,7 +132,7 @@ async def interested_ids(
 async def with_funny_avatars(
     session: AsyncSession, people: list[EventAttendee]
 ) -> list[EventAttendee]:
-    """Attendees come live from 42: swap in the funny pictures chosen here.
+    """Attendees come live from 42 (without photo): add the funny pictures chosen here.
 
     Returns copies, because the 42 list is cached and shared.
     """
@@ -141,6 +143,6 @@ async def with_funny_avatars(
     )
     funny = {login: url for login, url in rows.all()}
     return [
-        p.model_copy(update={"avatar_url": funny[p.login]}) if p.login in funny else p
+        p.model_copy(update={"avatar_url": funny.get(p.login)})  # never a 42 photo
         for p in people
     ]

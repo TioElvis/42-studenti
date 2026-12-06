@@ -39,13 +39,16 @@ class ProjectInfo:
     validated: bool | None
 
 
+# 42 logins are lowercase letters, digits and dashes: never interpolate anything else in a path.
+_LOGIN_RE = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")
+
+
 @dataclass(frozen=True)
 class IntraUserInfo:
     """A student's public 42 profile (identity + figures), read live from 42."""
 
     login: str
     display_name: str | None
-    avatar_url: str | None
     campus: str | None  # primary campus name
     campus_ids: frozenset[int]  # all campuses the user belongs to (for the gate)
     level: float | None
@@ -316,9 +319,9 @@ class EventsProvider:
 
 
     async def registrations(
-        self, user_intra_id: int, event_ids: list[int]
+        self, login: str, event_ids: list[int]
     ) -> dict[int, int] | None:
-        """Return {event_id: events_user_id} for the user's real 42 sign-ups
+        """Return {event_id: events_user_id} for the 42 sign-ups of ``login``
         among ``event_ids``, or None on failure.
 
         This is 42's source of truth, used to reconcile our local mirror so a
@@ -326,8 +329,9 @@ class EventsProvider:
         """
         if not event_ids or not self._credentials_present():
             return {} if not event_ids else None
+        if not _LOGIN_RE.fullmatch(login):
+            return None
         params = {
-            "filter[user_id]": str(user_intra_id),
             "filter[event_id]": ",".join(str(e) for e in event_ids),
             "page[size]": "100",
         }
@@ -335,7 +339,9 @@ class EventsProvider:
             async with AsyncClient(
                 self._settings.forty_two_uid, self._settings.forty_two_secret
             ) as client:
-                resp = await client.request("GET", "/events_users", params=params)
+                resp = await client.request(
+                    "GET", f"/users/{login}/events_users", params=params
+                )
                 rows = resp.json()
         except FortyTwoAPIError:
             return None
@@ -377,12 +383,10 @@ class EventsProvider:
                         login = u.get("login") if isinstance(u, dict) else None
                         if not isinstance(login, str) or not login:
                             continue
-                        image = u.get("image") or {}
                         people.append(
                             EventAttendee(
                                 login=login,
                                 display_name=u.get("displayname") or u.get("usual_full_name"),
-                                avatar_url=image.get("link") if isinstance(image, dict) else None,
                             )
                         )
                     if len(rows) < _ATTENDEES_PAGE:
@@ -455,12 +459,10 @@ class EventsProvider:
         except FortyTwoAPIError as exc:
             raise EventsUnavailableError("42 profile fetch failed") from exc
         campus_name, campus_ids = _extract_campus(u)
-        image = getattr(u, "image", None)
         level, grade = _parse_cursus(u)
         return IntraUserInfo(
             login=u.login or login,
             display_name=u.displayname or getattr(u, "usual_full_name", None),
-            avatar_url=getattr(image, "link", None),
             campus=campus_name,
             campus_ids=campus_ids,
             level=level,

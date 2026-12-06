@@ -6,12 +6,14 @@ actions. The composite unique constraint makes attendance idempotent.
 
 from __future__ import annotations
 
+import uuid
+
 from typing import TYPE_CHECKING
 
 from sqlalchemy import ForeignKey, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from .base import Base, TimestampMixin
+from .base import Base, TimestampMixin, new_id
 
 if TYPE_CHECKING:
     from .post import Post
@@ -22,11 +24,11 @@ class PostRSVP(Base, TimestampMixin):
     __tablename__ = "post_rsvps"
     __table_args__ = (UniqueConstraint("user_id", "post_id", name="uq_post_rsvp"),)
 
-    id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int] = mapped_column(
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=new_id)
+    user_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
     )
-    post_id: Mapped[int] = mapped_column(
+    post_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("posts.id", ondelete="CASCADE"), index=True, nullable=False
     )
 

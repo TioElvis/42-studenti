@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import uuid
 from datetime import datetime
 
 from sqlalchemy import DateTime, func
@@ -24,3 +25,9 @@ class TimestampMixin:
         onupdate=func.now(),
         nullable=False,
     )
+
+
+def new_id() -> uuid.UUID:
+    """A fully random (v4) UUID. Ids carry no order nor information: lists are
+    sorted and paginated by ``created_at`` (then id as tie-break), never by id."""
+    return uuid.uuid4()

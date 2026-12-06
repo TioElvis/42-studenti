@@ -13,6 +13,7 @@ two domain errors below.
 from __future__ import annotations
 
 import logging
+import re
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
@@ -32,6 +33,9 @@ from .config import FORTY_TWO_USER_AGENT, Settings
 from .models.user import User
 
 logger = logging.getLogger("app.intra_user")
+
+# 42 logins: lowercase letters, digits, dashes. Never put anything else in a URL path.
+_LOGIN_RE = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")
 
 TOKEN_URL = "https://api.intra.42.fr/oauth/token"
 _REFRESH_LEEWAY = timedelta(seconds=60)
@@ -124,15 +128,18 @@ async def subscribe_to_event(
     token = await _valid_access_token(session, settings, user)
     async with AsyncClient.from_access_token(token, timeout=_HTTP_TIMEOUT) as client:
         try:
+            # 42 wants its numeric id to sign up: read it from the student's own
+            # token for this call only, it is never stored.
+            intra_id = await _own_intra_id(client)
             registration = await client.events_users.subscribe(
-                event_id=event_id, user_id=user.intra_id
+                event_id=event_id, user_id=intra_id
             )
             return int(registration.id)
         except (AuthenticationError, PermissionDeniedError) as exc:
             raise IntraAuthRequired("42 rejected the token (scope or expiry)") from exc
         except ValidationError as exc:
             # 422 is usually "already registered" — recover the existing id.
-            existing = await _find_registration(client, event_id, user.intra_id)
+            existing = await _find_registration(client, event_id, user.login)
             if existing is not None:
                 return existing
             raise IntraApiError(
@@ -160,14 +167,28 @@ async def unsubscribe_from_event(
             raise IntraApiError("42 non ha accettato la cancellazione") from exc
 
 
-async def _find_registration(
-    client: AsyncClient, event_id: int, user_intra_id: int
-) -> int | None:
-    """Look up an existing registration id via the user-token client."""
+async def _own_intra_id(client: AsyncClient) -> int:
+    """The numeric 42 id of the token's owner (``GET /v2/me``), not persisted."""
+    resp = await client.request("GET", "/me")
+    data = resp.json()
+    intra_id = data.get("id") if isinstance(data, dict) else None
+    if not isinstance(intra_id, int):
+        raise IntraApiError("42 non ha risposto con il profilo")
+    return intra_id
+
+
+async def _find_registration(client: AsyncClient, event_id: int, login: str) -> int | None:
+    """Look up an existing registration id by ``login`` via the user-token client."""
+    if not _LOGIN_RE.fullmatch(login):
+        return None
     try:
-        rows = await client.events_users.filter(
-            event_id=event_id, user_id=user_intra_id
-        ).all()
+        resp = await client.request(
+            "GET", f"/users/{login}/events_users", params={"filter[event_id]": str(event_id)}
+        )
+        rows = resp.json()
     except FortyTwoAPIError:
         return None
-    return int(rows[0].id) if rows else None
+    if isinstance(rows, list) and rows and isinstance(rows[0], dict):
+        rid = rows[0].get("id")
+        return int(rid) if isinstance(rid, int) else None
+    return None

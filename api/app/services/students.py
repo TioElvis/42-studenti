@@ -165,9 +165,9 @@ def summarize(
 
 
 async def recent_students(session: AsyncSession, *, limit: int) -> list[User]:
-    """The students the 42 snapshot is built for: most recently active first."""
+    """The students the 42 snapshot is built for: most recently refreshed (logged in) first."""
     rows = await session.execute(
-        select(User).order_by(User.last_login_at.desc().nulls_last(), User.id).limit(limit)
+        select(User).order_by(User.updated_at.desc(), User.id).limit(limit)
     )
     return list(rows.scalars().all())
 

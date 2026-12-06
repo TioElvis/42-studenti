@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from sqlalchemy import Select, delete, exists, func, or_, select
+from uuid import UUID
+
+from sqlalchemy import Select, and_, delete, exists, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -62,7 +64,7 @@ def _search_clause(q: str):
     )
 
 
-def _counts(viewer_id: int):
+def _counts(viewer_id: UUID):
     like_count = (
         select(func.count(PostLike.id))
         .where(PostLike.post_id == Post.id)
@@ -96,7 +98,7 @@ def _counts(viewer_id: int):
     return like_count, comment_count, liked_by_me, rsvp_count, joined_by_me
 
 
-def _base_query(viewer_id: int) -> Select:
+def _base_query(viewer_id: UUID) -> Select:
     like_count, comment_count, liked_by_me, rsvp_count, joined_by_me = _counts(viewer_id)
     return select(
         Post,
@@ -108,7 +110,7 @@ def _base_query(viewer_id: int) -> Select:
     ).options(selectinload(Post.author), selectinload(Post.poll_options))
 
 
-def _to_out(row, viewer_id: int) -> PostOut:
+def _to_out(row, viewer_id: UUID) -> PostOut:
     post: Post = row[0]
     out = PostOut.model_validate(post)
     out.like_count = int(row[1] or 0)
@@ -123,7 +125,7 @@ def _to_out(row, viewer_id: int) -> PostOut:
     return out
 
 
-async def _attach_polls(session: AsyncSession, outs: list[PostOut], viewer_id: int) -> None:
+async def _attach_polls(session: AsyncSession, outs: list[PostOut], viewer_id: UUID) -> None:
     """Fill vote_count / voted_by_me on the options of any options-mode poll.
 
     One aggregate query for counts and one for the viewer's votes (no N+1); the
@@ -163,14 +165,15 @@ async def _attach_polls(session: AsyncSession, outs: list[PostOut], viewer_id: i
 async def list_posts(
     session: AsyncSession,
     *,
-    viewer_id: int,
+    viewer_id: UUID,
     categories: list[PostCategory] | None = None,
     post_type: PostType | None = None,
     q: str | None = None,
-    cursor: int | None = None,
+    cursor: UUID | None = None,
     limit: int = 20,
 ) -> PostPage:
-    """Cursor-paginated feed, newest first. ``cursor`` is the last seen post id.
+    """Cursor-paginated feed, newest first. ``cursor`` is the last seen post id
+    (keyset on ``(created_at, id)``; an unknown cursor yields an empty page).
 
     Posts persist indefinitely (no time-based expiry); only the author can
     delete them. ``categories`` (any-of) and ``post_type`` narrow the feed —
@@ -179,7 +182,7 @@ async def list_posts(
     description, author and comments, and composes with the other filters.
     """
     limit = max(1, min(limit, MAX_PAGE_SIZE))
-    stmt = _base_query(viewer_id).order_by(Post.id.desc()).limit(limit + 1)
+    stmt = _base_query(viewer_id).order_by(Post.created_at.desc(), Post.id.desc()).limit(limit + 1)
     if categories:
         stmt = stmt.where(Post.category.in_(categories))
     if post_type is not None:
@@ -189,7 +192,13 @@ async def list_posts(
         if clause is not None:
             stmt = stmt.where(clause)
     if cursor is not None:
-        stmt = stmt.where(Post.id < cursor)
+        cur_at = (
+            select(Post.created_at).where(Post.id == cursor).scalar_subquery()
+        )
+        # Keyset on (created_at, id): ids are random, so they never order anything.
+        stmt = stmt.where(
+            or_(Post.created_at < cur_at, and_(Post.created_at == cur_at, Post.id < cursor))
+        )
     rows = (await session.execute(stmt)).all()
 
     has_more = len(rows) > limit
@@ -200,7 +209,7 @@ async def list_posts(
     return PostPage(items=items, next_cursor=next_cursor)
 
 
-async def get_detail(session: AsyncSession, *, post_id: int, viewer_id: int) -> PostDetail:
+async def get_detail(session: AsyncSession, *, post_id: UUID, viewer_id: UUID) -> PostDetail:
     stmt = _base_query(viewer_id).where(Post.id == post_id).options(
         selectinload(Post.comments).selectinload(Comment.author)
     )
@@ -245,7 +254,7 @@ async def create_post(session: AsyncSession, *, author: User, data: PostCreate) 
     return await get_detail(session, post_id=post.id, viewer_id=author.id)
 
 
-async def _owned_post(session: AsyncSession, post_id: int, user_id: int) -> Post:
+async def _owned_post(session: AsyncSession, post_id: UUID, user_id: UUID) -> Post:
     post = await session.get(Post, post_id)
     if post is None:
         raise NotFoundError("Post not found")
@@ -255,7 +264,7 @@ async def _owned_post(session: AsyncSession, post_id: int, user_id: int) -> Post
 
 
 async def update_post(
-    session: AsyncSession, *, post_id: int, user_id: int, data: PostUpdate
+    session: AsyncSession, *, post_id: UUID, user_id: UUID, data: PostUpdate
 ) -> PostOut:
     post = await _owned_post(session, post_id, user_id)
     fields = data.model_dump(exclude_unset=True)
@@ -301,13 +310,13 @@ async def _validate_sondaggio_capacity(
             )
 
 
-async def delete_post(session: AsyncSession, *, post_id: int, user_id: int) -> None:
+async def delete_post(session: AsyncSession, *, post_id: UUID, user_id: UUID) -> None:
     post = await _owned_post(session, post_id, user_id)
     await session.delete(post)
     await session.commit()
 
 
-async def toggle_like(session: AsyncSession, *, post_id: int, user_id: int) -> LikeState:
+async def toggle_like(session: AsyncSession, *, post_id: UUID, user_id: UUID) -> LikeState:
     post = await session.get(Post, post_id)
     if post is None:
         raise NotFoundError("Post not found")
@@ -338,14 +347,14 @@ async def toggle_like(session: AsyncSession, *, post_id: int, user_id: int) -> L
     return LikeState(liked=liked, like_count=int(count or 0))
 
 
-async def _rsvp_count(session: AsyncSession, post_id: int) -> int:
+async def _rsvp_count(session: AsyncSession, post_id: UUID) -> int:
     count = await session.scalar(
         select(func.count(PostRSVP.id)).where(PostRSVP.post_id == post_id)
     )
     return int(count or 0)
 
 
-async def toggle_rsvp(session: AsyncSession, *, post_id: int, user_id: int) -> RsvpState:
+async def toggle_rsvp(session: AsyncSession, *, post_id: UUID, user_id: UUID) -> RsvpState:
     """Join/leave a sondaggio ("Ci sto!"), enforcing capacity on the server."""
     post = await session.get(Post, post_id)
     if post is None:
@@ -382,7 +391,7 @@ async def toggle_rsvp(session: AsyncSession, *, post_id: int, user_id: int) -> R
     return RsvpState(joined=joined, rsvp_count=count, rsvp_full=full)
 
 
-async def list_attendees(session: AsyncSession, *, post_id: int) -> list[UserPublic]:
+async def list_attendees(session: AsyncSession, *, post_id: UUID) -> list[UserPublic]:
     """Students who clicked 'Ci sto!' on a sondaggio (for CHI_CE_STA.EXE)."""
     if await session.get(Post, post_id) is None:
         raise NotFoundError("Post not found")
@@ -395,7 +404,7 @@ async def list_attendees(session: AsyncSession, *, post_id: int) -> list[UserPub
     return [UserPublic.model_validate(u) for u in rows.scalars().all()]
 
 
-async def _poll_state(session: AsyncSession, *, post_id: int, viewer_id: int) -> PollState:
+async def _poll_state(session: AsyncSession, *, post_id: UUID, viewer_id: UUID) -> PollState:
     options = (
         await session.execute(
             select(PollOption)
@@ -440,7 +449,7 @@ async def _poll_state(session: AsyncSession, *, post_id: int, viewer_id: int) ->
 
 
 async def vote_poll(
-    session: AsyncSession, *, post_id: int, user_id: int, option_id: int
+    session: AsyncSession, *, post_id: UUID, user_id: UUID, option_id: UUID
 ) -> PollState:
     """Toggle a vote on a poll option (single- or multiple-choice)."""
     post = await session.get(Post, post_id)
@@ -486,7 +495,7 @@ async def vote_poll(
 
 
 async def add_comment(
-    session: AsyncSession, *, post_id: int, author: User, data: CommentCreate
+    session: AsyncSession, *, post_id: UUID, author: User, data: CommentCreate
 ) -> CommentOut:
     post = await session.get(Post, post_id)
     if post is None:
@@ -511,7 +520,7 @@ async def add_comment(
     return _comment_out(comment, author.id, reply_to=reply_to)
 
 
-async def delete_comment(session: AsyncSession, *, comment_id: int, user_id: int) -> int:
+async def delete_comment(session: AsyncSession, *, comment_id: UUID, user_id: UUID) -> UUID:
     """Delete a comment the caller owns; return its post id (for broadcasting)."""
     comment = await session.get(Comment, comment_id)
     if comment is None:
@@ -524,14 +533,14 @@ async def delete_comment(session: AsyncSession, *, comment_id: int, user_id: int
     return post_id
 
 
-async def comment_count(session: AsyncSession, post_id: int) -> int:
+async def comment_count(session: AsyncSession, post_id: UUID) -> int:
     count = await session.scalar(
         select(func.count(Comment.id)).where(Comment.post_id == post_id)
     )
     return int(count or 0)
 
 
-def _comment_out(comment: Comment, viewer_id: int, reply_to: str | None = None) -> CommentOut:
+def _comment_out(comment: Comment, viewer_id: UUID, reply_to: str | None = None) -> CommentOut:
     out = CommentOut.model_validate(comment)  # picks up parent_id from the ORM row
     out.is_mine = comment.author_id == viewer_id
     out.reply_to = reply_to

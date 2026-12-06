@@ -10,6 +10,8 @@ swap it for a shared pub/sub (e.g. Redis) behind the same `broadcast` call.
 
 from __future__ import annotations
 
+from uuid import UUID
+
 import asyncio
 import json
 import logging
@@ -30,7 +32,7 @@ class ConnectionManager:
     def __init__(self) -> None:
         self._active: dict[WebSocket, int] = {}  # socket -> user id
 
-    async def connect(self, websocket: WebSocket, user_id: int) -> bool:
+    async def connect(self, websocket: WebSocket, user_id: UUID) -> bool:
         """Accept the socket; ``False`` (not accepted) over the per-user cap."""
         if sum(1 for u in self._active.values() if u == user_id) >= MAX_CONNECTIONS_PER_USER:
             return False

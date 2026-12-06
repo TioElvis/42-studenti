@@ -2,21 +2,26 @@
 
 from __future__ import annotations
 
+import uuid
+
 import pytest
 
 from app.config import get_settings
 from app.security import TokenError, create_access_token, decode_access_token
 
 
+UID = uuid.UUID("12345678-1234-5678-1234-567812345678")
+
+
 def test_jwt_roundtrip():
     settings = get_settings()
-    token = create_access_token(settings, user_id=42, login="jdoe")
-    assert decode_access_token(settings, token) == 42
+    token = create_access_token(settings, user_id=UID, login="jdoe")
+    assert decode_access_token(settings, token) == UID
 
 
 def test_jwt_rejects_tampered_token():
     settings = get_settings()
-    token = create_access_token(settings, user_id=42, login="jdoe")
+    token = create_access_token(settings, user_id=UID, login="jdoe")
     with pytest.raises(TokenError):
         decode_access_token(settings, token + "tamper")
 

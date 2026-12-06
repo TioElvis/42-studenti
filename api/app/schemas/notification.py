@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from uuid import UUID
+
 from datetime import datetime
 from typing import Literal
 from urllib.parse import urlsplit
@@ -13,17 +15,17 @@ from .user import UserPublic
 
 
 class NotificationOut(BaseModel):
-    id: int
+    id: UUID
     type: str  # post | comment | reply | follow
     actor: UserPublic
-    post_id: int | None
+    post_id: UUID | None
     is_read: bool
     created_at: datetime
 
 
 class NotificationPage(BaseModel):
     items: list[NotificationOut]
-    next_cursor: int | None = None
+    next_cursor: UUID | None = None
     unread: int
 
 

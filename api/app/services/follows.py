@@ -3,6 +3,8 @@ counts). Only app students can be followed."""
 
 from __future__ import annotations
 
+from uuid import UUID
+
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -57,7 +59,7 @@ async def unfollow(session: AsyncSession, *, follower: User, login: str) -> None
         await session.commit()
 
 
-async def stats(session: AsyncSession, *, user_id: int, viewer_id: int) -> tuple[int, int, bool]:
+async def stats(session: AsyncSession, *, user_id: UUID, viewer_id: UUID) -> tuple[int, int, bool]:
     """(followers, following, viewer_is_following)."""
     followers = await session.scalar(
         select(func.count(Follow.id)).where(Follow.followee_id == user_id)

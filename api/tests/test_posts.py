@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import uuid
+
 
 async def _create_post(client, **overrides):
     payload = {
@@ -155,7 +157,7 @@ async def test_non_owner_cannot_delete_comment(client, users):
 
 
 async def test_missing_post_404(client):
-    assert (await client.get("/posts/999999")).status_code == 404
+    assert (await client.get(f"/posts/{uuid.uuid4()}")).status_code == 404
 
 
 # --- search (?q=) over title, description, author and comments ----------------

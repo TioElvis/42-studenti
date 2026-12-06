@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from uuid import UUID
+
 import time
 from datetime import datetime, timedelta, timezone
 
@@ -52,8 +54,8 @@ async def _maybe_purge(session: AsyncSession) -> None:
 
 
 async def create_post_notifications(
-    session: AsyncSession, *, post_id: int, author_id: int
-) -> list[int]:
+    session: AsyncSession, *, post_id: UUID, author_id: UUID
+) -> list[UUID]:
     """Notify everyone eligible for a new post: `notify_posts='all'`, plus the
     author's followers with `notify_posts='followed'` (never the author).
     Like the other ``create_*`` functions, returns the new notification ids."""
@@ -82,8 +84,8 @@ async def create_post_notifications(
 
 
 async def create_comment_notifications(
-    session: AsyncSession, *, post_id: int, actor_id: int, parent_comment_id: int | None
-) -> list[int]:
+    session: AsyncSession, *, post_id: UUID, actor_id: UUID, parent_comment_id: UUID | None
+) -> list[UUID]:
     """Notify the post author (comment) and, for a reply, the parent's author."""
     post = await session.get(Post, post_id)
     if post is None:
@@ -119,8 +121,8 @@ async def create_comment_notifications(
 
 
 async def create_follow_notification(
-    session: AsyncSession, *, followee: User, actor_id: int
-) -> list[int]:
+    session: AsyncSession, *, followee: User, actor_id: UUID
+) -> list[UUID]:
     if not followee.notify_follows:
         return []
     notif = Notification(
@@ -134,8 +136,8 @@ async def create_follow_notification(
 async def list_notifications(
     session: AsyncSession,
     *,
-    user_id: int,
-    cursor: int | None,
+    user_id: UUID,
+    cursor: UUID | None,
     limit: int,
     kinds: set[NotificationType] | None = None,
 ) -> NotificationPage:
@@ -148,13 +150,21 @@ async def list_notifications(
             Notification.recipient_id == user_id,
             Notification.created_at >= _retention_cutoff(),
         )
-        .order_by(Notification.id.desc())
+        .order_by(Notification.created_at.desc(), Notification.id.desc())
         .limit(limit + 1)
     )
     if kinds:
         stmt = stmt.where(Notification.type.in_(kinds))
     if cursor is not None:
-        stmt = stmt.where(Notification.id < cursor)
+        cur_at = (
+            select(Notification.created_at).where(Notification.id == cursor).scalar_subquery()
+        )
+        stmt = stmt.where(
+            or_(
+                Notification.created_at < cur_at,
+                and_(Notification.created_at == cur_at, Notification.id < cursor),
+            )
+        )
     rows = (await session.execute(stmt)).scalars().all()
     has_more = len(rows) > limit
     rows = rows[:limit]
@@ -174,7 +184,7 @@ async def list_notifications(
     return NotificationPage(items=items, next_cursor=next_cursor, unread=unread)
 
 
-async def unread_count(session: AsyncSession, user_id: int) -> int:
+async def unread_count(session: AsyncSession, user_id: UUID) -> int:
     # The header bell polls this, so old rows go away without opening the list.
     await _maybe_purge(session)
     count = await session.scalar(
@@ -187,7 +197,7 @@ async def unread_count(session: AsyncSession, user_id: int) -> int:
     return int(count or 0)
 
 
-async def mark_all_read(session: AsyncSession, user_id: int) -> None:
+async def mark_all_read(session: AsyncSession, user_id: UUID) -> None:
     await session.execute(
         update(Notification)
         .where(Notification.recipient_id == user_id, Notification.is_read.is_(False))

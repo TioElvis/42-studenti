@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from uuid import UUID
+
 from fastapi import APIRouter, BackgroundTasks, Depends, status
 
 from ..deps import CurrentUser, LimitComments, SessionDep
@@ -23,7 +25,7 @@ router = APIRouter(tags=["comments"])
 async def add_comment(
     session: SessionDep,
     user: CurrentUser,
-    post_id: int,
+    post_id: UUID,
     data: CommentCreate,
     background: BackgroundTasks,
 ) -> CommentOut:
@@ -45,7 +47,7 @@ async def add_comment(
 
 
 @router.delete("/comments/{comment_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_comment(session: SessionDep, user: CurrentUser, comment_id: int) -> None:
+async def delete_comment(session: SessionDep, user: CurrentUser, comment_id: UUID) -> None:
     post_id = await posts_service.delete_comment(session, comment_id=comment_id, user_id=user.id)
     count = await posts_service.comment_count(session, post_id)
     await manager.broadcast(

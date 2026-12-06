@@ -42,7 +42,7 @@ async def test_post_notifies_followers_and_all_not_author(engine, users):
     alice, bob = users["alice"], users["bob"]
     maker = get_sessionmaker()
     async with maker() as s:
-        carol = User(intra_id=1003, login="carol", notify_posts=PostNotify.ALL)
+        carol = User(login="carol", notify_posts=PostNotify.ALL)
         s.add(carol)
         await s.commit()
         carol_id = carol.id
@@ -61,7 +61,7 @@ async def test_comment_and_reply_notifications(engine, users):
     alice, bob = users["alice"], users["bob"]
     maker = get_sessionmaker()
     async with maker() as s:
-        carol = User(intra_id=1004, login="carol2")
+        carol = User(login="carol2")
         s.add(carol)
         await s.commit()
         carol_id = carol.id

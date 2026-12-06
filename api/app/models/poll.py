@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import uuid
+
 from typing import TYPE_CHECKING
 
 from sqlalchemy import ForeignKey, Integer, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from .base import Base, TimestampMixin
+from .base import Base, TimestampMixin, new_id
 
 if TYPE_CHECKING:
     from .post import Post
@@ -17,8 +19,8 @@ if TYPE_CHECKING:
 class PollOption(Base, TimestampMixin):
     __tablename__ = "poll_options"
 
-    id: Mapped[int] = mapped_column(primary_key=True)
-    post_id: Mapped[int] = mapped_column(
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=new_id)
+    post_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("posts.id", ondelete="CASCADE"), index=True, nullable=False
     )
     text: Mapped[str] = mapped_column(String(120), nullable=False)
@@ -36,11 +38,11 @@ class PollVote(Base, TimestampMixin):
     # service across a post's options.
     __table_args__ = (UniqueConstraint("option_id", "user_id", name="uq_poll_vote"),)
 
-    id: Mapped[int] = mapped_column(primary_key=True)
-    option_id: Mapped[int] = mapped_column(
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=new_id)
+    option_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("poll_options.id", ondelete="CASCADE"), index=True, nullable=False
     )
-    user_id: Mapped[int] = mapped_column(
+    user_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
     )
 

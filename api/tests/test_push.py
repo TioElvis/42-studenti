@@ -24,7 +24,7 @@ def _body(endpoint: str = ENDPOINT, lang: str = "it") -> dict:
 
 async def _subscriptions() -> list[PushSubscription]:
     async with get_sessionmaker()() as session:
-        return list(await session.scalars(select(PushSubscription).order_by(PushSubscription.id)))
+        return list(await session.scalars(select(PushSubscription).order_by(PushSubscription.created_at, PushSubscription.id)))
 
 
 @pytest.fixture
@@ -109,8 +109,18 @@ async def test_resubscribe_updates_and_moves_owner(client, users):
 
 
 async def test_oldest_subscriptions_are_dropped(client):
+    from datetime import datetime, timedelta, timezone
+
+    base = datetime(2026, 1, 1, tzinfo=timezone.utc)
     for i in range(push_service.MAX_SUBSCRIPTIONS_PER_USER + 2):
         await client.post("/notifications/push/subscribe", json=_body(f"{ENDPOINT}-{i}"))
+        # SQLite's clock has 1 s resolution: space the rows out (ids are random).
+        async with get_sessionmaker()() as session:
+            row = await session.scalar(
+                select(PushSubscription).where(PushSubscription.endpoint == f"{ENDPOINT}-{i}")
+            )
+            row.created_at = base + timedelta(minutes=i)
+            await session.commit()
     subs = await _subscriptions()
     assert len(subs) == push_service.MAX_SUBSCRIPTIONS_PER_USER
     assert subs[0].endpoint == f"{ENDPOINT}-2"

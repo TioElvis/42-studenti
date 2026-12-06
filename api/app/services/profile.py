@@ -8,6 +8,8 @@ outside 42 Roma, and nothing about the profile is stored.
 
 from __future__ import annotations
 
+from uuid import UUID
+
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -47,18 +49,18 @@ async def get_profile(
     ).scalar_one_or_none()
     is_me = info.login == viewer.login
     if local is not None:
-        activity = await _activity(session, user_id=local.id, logins=local.login_count)
+        activity = await _activity(session, user_id=local.id)
         followers, following, is_following = await follows_service.stats(
             session, user_id=local.id, viewer_id=viewer.id
         )
     else:
-        activity = ActivityStats(posts=0, comments=0, daje_received=0, rsvps=0, logins=0)
+        activity = ActivityStats(posts=0, comments=0, daje_received=0, rsvps=0)
         followers, following, is_following = 0, 0, False
 
     return ProfileOut(
         login=info.login,
         display_name=info.display_name,
-        avatar_url=(local and local.funny_avatar_url) or info.avatar_url,
+        avatar_url=local.funny_avatar_url if local else None,
         campus=info.campus,
         is_me=is_me,
         activity=activity,
@@ -84,7 +86,7 @@ async def get_profile(
     )
 
 
-async def _activity(session: AsyncSession, *, user_id: int, logins: int) -> ActivityStats:
+async def _activity(session: AsyncSession, *, user_id: UUID) -> ActivityStats:
     posts = await session.scalar(select(func.count(Post.id)).where(Post.author_id == user_id))
     comments = await session.scalar(
         select(func.count(Comment.id)).where(Comment.author_id == user_id)
@@ -102,5 +104,4 @@ async def _activity(session: AsyncSession, *, user_id: int, logins: int) -> Acti
         comments=int(comments or 0),
         daje_received=int(daje or 0),
         rsvps=int(rsvps or 0),
-        logins=int(logins or 0),
     )

@@ -46,7 +46,7 @@ async def list_events(
     ids = [e.id for e in base]
     # Reconcile our local mirror with 42's real sign-ups (so a cancellation made
     # on the Intra is reflected here and we don't show a stale "iscritto").
-    regs = await provider.registrations(user.intra_id, ids)
+    regs = await provider.registrations(user.login, ids)
     if regs is not None:
         await events_service.reconcile_registrations(
             session, user_id=user.id, feed_event_ids=ids, intra_regs=regs

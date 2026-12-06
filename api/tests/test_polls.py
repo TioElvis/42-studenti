@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import uuid
+
 
 async def _create_options_poll(client, *, multi: bool, options=("A", "B", "C")):
     resp = await client.post(
@@ -111,5 +113,5 @@ async def test_vote_on_non_options_post_conflicts(client):
     post = (
         await client.post("/posts", json={"title": "Titolo", "content": "ciao", "category": "off_topic"})
     ).json()
-    resp = await client.post(f"/posts/{post['id']}/poll/vote", json={"option_id": 1})
+    resp = await client.post(f"/posts/{post['id']}/poll/vote", json={"option_id": str(uuid.uuid4())})
     assert resp.status_code == 409

@@ -79,8 +79,8 @@ async def engine():
 async def users(engine) -> dict[str, User]:
     maker = get_sessionmaker()
     async with maker() as session:
-        alice = User(intra_id=1001, login="alice", email="alice@42roma.it", display_name="Alice")
-        bob = User(intra_id=1002, login="bob", email="bob@42roma.it", display_name="Bob")
+        alice = User(login="alice", display_name="Alice")
+        bob = User(login="bob", display_name="Bob")
         session.add_all([alice, bob])
         await session.commit()
         await session.refresh(alice)
