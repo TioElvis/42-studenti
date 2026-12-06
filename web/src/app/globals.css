@@ -1,7 +1,7 @@
 /* 42 Studenti — unified design system with swappable themes.
  *
  * Classic & Hacker (90s retro) + Classic Modern & Hacker Modern (soft, rounded)
- * + 42 Intra (flat, teal).
+ * + 42 Intra (flat, teal) + 42 Intra Modern (soft, teal).
  * All themes share the SAME layout, window chrome and semantic token NAMES;
  * switching theme only remaps these CSS custom properties (see the [data-theme="..."]
  * blocks) — never the structure. Palettes are lifted verbatim from the
@@ -230,6 +230,47 @@
 }
 
 /* ---------------------------------------------------------------------------
+ * THEME F — 42 Intra Modern. From assets/42-intra-modern.html. Same teal / slate
+ * palette as 42 Intra, softened: rounded corners, diffused shadows, a faint
+ * teal glow at the top, Plus Jakarta Sans.
+ * ------------------------------------------------------------------------- */
+[data-theme="42-intra-modern"] {
+  --bg: #f8f9fa;
+  --surface: #ffffff;
+  --surface-2: #f1f3f5;
+  --surface-sunken: #f1f3f5;
+  --text: #18181b;
+  --text-muted: #68707e;
+  --primary: #00babc;
+  --primary-hover: #009799;
+  --primary-fg: #ffffff;
+  --border: rgba(24, 24, 27, 0.14);
+  --border-subtle: rgba(24, 24, 27, 0.08);
+  --ring: #00babc;
+  --status-online: #2e8b57;
+  --shadow: rgba(24, 24, 27, 0.08);
+  --ribbon-bg: #4e5566;
+  --ribbon-fg: #ffffff;
+
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --font-display: "Plus Jakarta Sans", system-ui, sans-serif;
+  --body-font: var(--font-sans);
+  --grid-color: transparent;
+  --grid-size: 24px;
+  --scanline-opacity: 0;
+  --glow: 0 0 0 3px rgba(46, 139, 87, 0.18);
+
+  --cat-studio-bg: rgba(0, 186, 188, 0.1);  --cat-studio-fg: #007b7d;
+  --cat-cerco_team-bg: rgba(177, 30, 35, 0.1); --cat-cerco_team-fg: #b11e23;
+  --cat-evento_casuale-bg: #fdf1d3; --cat-evento_casuale-fg: #7a5a0c;
+  --cat-vita_romana-bg: #e4e9f5; --cat-vita_romana-fg: #2d4a8a;
+  --cat-mercatino-bg: #ece4f5;   --cat-mercatino-fg: #5b2d8a;
+  --cat-off_topic-bg: #f1f3f5;   --cat-off_topic-fg: #52525b;
+  --cat-border: var(--border-subtle);
+}
+
+/* ---------------------------------------------------------------------------
  * Structural tokens — geometry, elevation and typography. Retro look:
  * 0px corners + hard offset shadows + diagonal lift. Components read these.
  * ------------------------------------------------------------------------- */
@@ -303,6 +344,29 @@
   --notice-bg: var(--surface-2);
   --notice-fg: var(--text);
   --notice-border: var(--border);
+}
+
+[data-theme="42-intra-modern"] {
+  --radius-card: 16px;
+  --radius-inner: 12px;
+  --radius-button: 10px;
+  --radius-input: 10px;
+  --radius-pill: 999px;
+  --radius-avatar: 999px;
+  --elev-sm: 0 2px 8px rgba(24, 24, 27, 0.04);
+  --elev-md: 0 12px 28px -6px rgba(24, 24, 27, 0.08), 0 4px 10px -2px rgba(24, 24, 27, 0.04);
+  --elev-lg: 0 20px 40px -10px rgba(24, 24, 27, 0.12), 0 6px 12px -4px rgba(24, 24, 27, 0.06);
+  --elev-lift: 0 12px 28px -6px rgba(24, 24, 27, 0.12), 0 4px 10px -2px rgba(24, 24, 27, 0.06);
+  --lift-x: 0px;
+  --lift-y: -4px;
+  --body-gradient: radial-gradient(circle at 50% 0%, rgba(0, 186, 188, 0.06) 0%, transparent 55%);
+  --tracking: -0.01em;
+  --tracking-tight: -0.02em;
+  --bar-weight: 700;
+  --font-ui: var(--font-sans);
+  --notice-bg: rgba(0, 186, 188, 0.1);
+  --notice-fg: var(--text);
+  --notice-border: rgba(0, 186, 188, 0.22);
 }
 
 [data-theme="hacker-modern"] {

@@ -10,7 +10,9 @@ export function Brand() {
   const hacker = theme === "hacker";
   const classicModern = theme === "classic-modern";
   const hackerModern = theme === "hacker-modern";
-  const intra = theme === "42-intra";
+  const intraFlat = theme === "42-intra";
+  const intraModern = theme === "42-intra-modern";
+  const intra = intraFlat || intraModern;
   const green = hacker || hackerModern; // hacker family uses a green mark
   const badge = classicModern || hackerModern || intra; // modern rounded logo badge
 
@@ -21,7 +23,7 @@ export function Brand() {
           badge &&
             cn(
               "flex items-center justify-center border",
-              intra ? "h-10 w-12 rounded-[2px]" : "h-12 w-12 rounded-[14px]",
+              intraFlat ? "h-10 w-12 rounded-[2px]" : "h-12 w-12 rounded-[14px]",
             ),
         )}
         style={{
@@ -43,7 +45,9 @@ export function Brand() {
             : hackerModern
               ? "rgba(0, 255, 136, 0.4)"
               : "var(--border)",
-          boxShadow: classicModern
+          boxShadow: intraModern
+            ? "0 4px 12px rgba(78, 85, 102, 0.25)"
+            : classicModern
             ? "0 6px 16px rgba(155, 41, 40, 0.25)"
             : hackerModern
               ? "0 0 24px rgba(0, 255, 136, 0.15)"

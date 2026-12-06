@@ -47,6 +47,12 @@ const OPTIONS: ThemeOption[] = [
     subKey: "settings.intraSub",
     swatches: ["#fafafa", "#00babc", "#4e5566", "#b11e23", "#18181b"],
   },
+  {
+    id: "42-intra-modern",
+    name: "42 Intra Moderno",
+    subKey: "settings.intraModernSub",
+    swatches: ["#f8f9fa", "#00babc", "#4e5566", "#b11e23", "#18181b"],
+  },
 ];
 
 /** Theme, language and app install: body of the dialog and of /impostazioni. */

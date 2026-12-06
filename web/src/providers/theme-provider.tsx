@@ -2,7 +2,8 @@
 
 import * as React from "react";
 
-export type Theme = "classic" | "hacker" | "classic-modern" | "hacker-modern" | "42-intra";
+export type Theme = "classic" | "hacker" | "classic-modern" | "hacker-modern" | "42-intra"
+  | "42-intra-modern";
 
 /** All supported themes, in cycle order. */
 export const THEMES: Theme[] = [
@@ -11,6 +12,7 @@ export const THEMES: Theme[] = [
   "classic-modern",
   "hacker-modern",
   "42-intra",
+  "42-intra-modern",
 ];
 
 const STORAGE_KEY = "42roma.theme";

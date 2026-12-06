@@ -71,6 +71,7 @@ const it = {
     classicModernSub: "Il Classico Romano, in versione moderna e morbida",
     hackerModernSub: "Lo SPQR Hacker moderno, vetro e verde fosforo",
     intraSub: "Lo stile dell'Intra 42, chiaro e piatto, col turchese",
+    intraModernSub: "L'Intra 42 in versione morbida: angoli tondi, ombre leggere e turchese",
   },
   install: {
     heading: "App sur telefono",
@@ -619,6 +620,7 @@ const en: typeof it = {
     classicModernSub: "Classico Romano, soft and modern",
     hackerModernSub: "SPQR Hacker, modern glass and phosphor green",
     intraSub: "The 42 Intra look, light and flat, with teal",
+    intraModernSub: "The 42 Intra look, softened: rounded corners, light shadows and teal",
   },
   install: {
     heading: "App on your phone",
