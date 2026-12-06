@@ -69,6 +69,8 @@ class IntraUserInfo:
     projects: tuple[ProjectInfo, ...] = ()
     achievements: tuple[str, ...] = ()
     cluster_seconds: int | None = None
+    blackholed_at: datetime | None = None  # common-core black-hole date
+    blackholed: bool = False  # the common core ended without graduating
 
 
 def _extra(user: object) -> dict:
@@ -173,6 +175,31 @@ def _parse_cursus(user: object) -> tuple[float | None, str | None]:
     level = round(float(raw_level), 2) if isinstance(raw_level, (int, float)) else None
     grade = cu.get("grade") if isinstance(cu.get("grade"), str) else None
     return level, grade
+
+
+def _parse_dt(value: object) -> datetime | None:
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+
+
+def _parse_blackhole(user: object) -> tuple[datetime | None, bool]:
+    """(blackholed_at, blackholed) from the common-core cursus.
+
+    Blackholed = the cursus already ended (``end_at`` in the past) and the
+    grade is not "Member" (a graduated student keeps that grade).
+    """
+    cu = _main_cursus(user)
+    if cu is None:
+        return None, False
+    ended = _parse_dt(cu.get("end_at"))
+    graduated = (cu.get("grade") or "").lower() == "member"
+    fell = ended is not None and ended <= datetime.now(timezone.utc) and not graduated
+    return _parse_dt(cu.get("blackholed_at")), fell
 
 
 def common_core_level(user: object) -> float | None:
@@ -523,6 +550,7 @@ class EventsProvider:
             raise EventsUnavailableError("42 profile fetch failed") from exc
         campus_name, campus_ids = _extract_campus(u)
         level, grade = _parse_cursus(u)
+        blackholed_at, blackholed = _parse_blackhole(u)
         return IntraUserInfo(
             login=u.login or login,
             display_name=u.displayname or getattr(u, "usual_full_name", None),
@@ -538,6 +566,8 @@ class EventsProvider:
             projects=_parse_projects(u),
             achievements=_parse_achievements(u),
             cluster_seconds=seconds,
+            blackholed_at=blackholed_at,
+            blackholed=blackholed,
         )
 
 

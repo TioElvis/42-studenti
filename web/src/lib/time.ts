@@ -89,6 +89,17 @@ export function timeRange(begin: string | null, end: string | null, lang: Lang =
   return a || b || "";
 }
 
+/** Numeric date: DD/MM/YYYY (it) or MM/DD/YYYY (en). */
+export function numericDate(iso: string | null, lang: Lang = "it"): string | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  const dd = String(d.getDate()).padStart(2, "0");
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const yyyy = d.getFullYear();
+  return lang === "en" ? `${mm}/${dd}/${yyyy}` : `${dd}/${mm}/${yyyy}`;
+}
+
 /** Full, human date like "lunedì 5 maggio 2025" / "Monday, 5 May 2025". */
 export function fullDate(iso: string | null, lang: Lang = "it"): string | null {
   if (!iso) return null;

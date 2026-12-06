@@ -36,6 +36,8 @@ class Intra42Info(BaseModel):
     projects: list[ProjectInfo] = []
     achievements: list[str] = []
     cluster_seconds: int | None = None  # since the first day of 42 Roma
+    blackholed_at: datetime | None = None  # common-core black-hole date
+    blackholed: bool = False  # already fell into the black hole
 
 
 class ProfileOut(BaseModel):

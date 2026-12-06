@@ -82,6 +82,8 @@ async def get_profile(
             ],
             achievements=list(info.achievements),
             cluster_seconds=info.cluster_seconds,
+            blackholed_at=info.blackholed_at,
+            blackholed=info.blackholed,
         ),
     )
 

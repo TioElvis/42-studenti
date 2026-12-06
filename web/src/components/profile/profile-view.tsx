@@ -12,7 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { api, ApiError } from "@/lib/api";
 import { useGoBack } from "@/lib/use-go-back";
-import { fullDate } from "@/lib/time";
+import { fullDate, numericDate } from "@/lib/time";
 import { useI18n } from "@/providers/i18n-provider";
 import type { Profile, ProjectInfo } from "@/lib/types";
 
@@ -100,6 +100,8 @@ export function ProfileView({ login }: { login: string }) {
     }
   }
 
+  const blackhole = numericDate(profile?.intra.blackholed_at ?? null, lang);
+
   return (
     <section className="flex flex-col gap-4">
       <button
@@ -178,6 +180,7 @@ export function ProfileView({ login }: { login: string }) {
               {profile.intra.grade && (
                 <Stat label={t("profile.grade")} value={profile.intra.grade} />
               )}
+              {blackhole && <Stat label={t("profile.blackhole")} value={blackhole} />}
               {profile.intra.correction_point != null && (
                 <Stat label={t("profile.points")} value={profile.intra.correction_point} />
               )}

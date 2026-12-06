@@ -122,3 +122,18 @@ async def test_profile_survives_a_failed_cluster_request(stats_status, expected)
         info = await EventsProvider(get_settings()).user_profile("alice")
     assert info.login == "alice"
     assert info.cluster_seconds == expected
+
+
+def test_parse_blackhole_active_fallen_and_graduated():
+    from app.intra import _parse_blackhole
+
+    def core(**kw):
+        return _user(cursus_users=[{"cursus": {"slug": "42cursus"}, **kw}])
+
+    at, fell = _parse_blackhole(core(blackholed_at="2099-01-01T00:00:00.000Z", end_at=None, grade=None))
+    assert at is not None and fell is False
+    at, fell = _parse_blackhole(core(blackholed_at="2020-01-01T00:00:00.000Z", end_at="2020-01-01T00:00:00.000Z", grade=None))
+    assert at is not None and fell is True
+    _, fell = _parse_blackhole(core(blackholed_at="2020-01-01T00:00:00.000Z", end_at="2021-01-01T00:00:00.000Z", grade="Member"))
+    assert fell is False
+    assert _parse_blackhole(_user()) == (None, False)

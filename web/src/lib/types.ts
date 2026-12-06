@@ -256,6 +256,8 @@ export interface Intra42Info {
   projects: ProjectInfo[];
   achievements: string[];
   cluster_seconds: number | null;
+  blackholed_at: string | null;
+  blackholed: boolean;
 }
 
 export type NotificationKind = "post" | "comment" | "reply" | "follow";
