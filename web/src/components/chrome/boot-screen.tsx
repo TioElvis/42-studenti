@@ -2,6 +2,7 @@
 
 import { LogoMark } from "@/components/chrome/logo-mark";
 import { useI18n } from "@/providers/i18n-provider";
+import { LoadingText } from "@/components/ui/loading-text";
 
 /** Shown while we check the session (GET /me). Terminal boot vibe. */
 export function BootScreen() {
@@ -12,7 +13,7 @@ export function BootScreen() {
         <LogoMark size={48} />
       </div>
       <p className="font-mono text-sm text-[var(--text-muted)]">
-        {t("boot.connecting")}
+        <LoadingText>{t("boot.connecting")}</LoadingText>
       </p>
       <p className="font-mono text-[11px] text-[var(--text-muted)]">{t("unofficial")}</p>
     </div>

@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { CATEGORIES } from "@/lib/categories";
 import { useI18n } from "@/providers/i18n-provider";
 import type { PollMode, Post, PostCategory, PostType } from "@/lib/types";
+import { LoadingText } from "@/components/ui/loading-text";
 
 export interface PostFormValues {
   title: string;
@@ -385,7 +386,7 @@ export function PostFormModal({
               {t("common.cancel")}
             </Button>
             <Button type="submit" disabled={submitting}>
-              {submitting ? t("common.sending") : isEditing ? t("common.save") : t("common.publish")}
+              {submitting ? <LoadingText>{t("common.sending")}</LoadingText> : isEditing ? t("common.save") : t("common.publish")}
             </Button>
           </div>
         </form>

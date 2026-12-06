@@ -12,6 +12,7 @@ import { relativeTime } from "@/lib/time";
 import { api } from "@/lib/api";
 import { useI18n } from "@/providers/i18n-provider";
 import type { Comment } from "@/lib/types";
+import { LoadingText } from "@/components/ui/loading-text";
 
 export function CommentList({
   postId,
@@ -160,7 +161,7 @@ export function CommentList({
         )}
         <div className="flex justify-end">
           <Button type="submit" size="sm" disabled={busy || !text.trim()}>
-            {busy ? t("common.sending") : replyTo ? t("comments.submitReply") : t("comments.submit")}
+            {busy ? <LoadingText>{t("common.sending")}</LoadingText> : replyTo ? t("comments.submitReply") : t("comments.submit")}
           </Button>
         </div>
       </form>

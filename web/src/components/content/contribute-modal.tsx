@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { api, ApiError } from "@/lib/api";
 import { useI18n } from "@/providers/i18n-provider";
 import type { ContentSection, ContributeResult } from "@/lib/types";
+import { LoadingText } from "@/components/ui/loading-text";
 
 /** Mirror of the server rules: no empty / `.` / `..` segments, no backslash,
  * no leading or trailing slash. (The server re-validates everything.) */
@@ -265,7 +266,7 @@ export function ContributeModal({
                 {t("common.cancel")}
               </Button>
               <Button type="submit" disabled={submitting || blocked}>
-                {submitting ? submittingLabel : submitLabel}
+                {submitting ? <LoadingText>{submittingLabel}</LoadingText> : submitLabel}
               </Button>
             </div>
           </form>

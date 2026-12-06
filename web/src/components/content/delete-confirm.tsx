@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { api, ApiError } from "@/lib/api";
 import { useI18n } from "@/providers/i18n-provider";
 import type { ContentSection } from "@/lib/types";
+import { LoadingText } from "@/components/ui/loading-text";
 
 /** Confirm, then delete a file or a whole folder from assets/<section>/.
  * The server re-checks that the caller is allowed to. */
@@ -73,7 +74,7 @@ export function DeleteConfirm({
               {t("common.cancel")}
             </Button>
             <Button type="button" variant="danger" onClick={() => void confirm()} disabled={busy}>
-              {busy ? t("delete.deleting") : t("common.delete")}
+              {busy ? <LoadingText>{t("delete.deleting")}</LoadingText> : t("common.delete")}
             </Button>
           </div>
         </div>

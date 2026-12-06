@@ -14,6 +14,7 @@ import type { StatName, StatRow, StudentStats } from "@/lib/types";
 import { GROUPS, ICONS, formatStat, isStatName, needs42 } from "./stat-meta";
 import { StatDetailDialog } from "./stat-detail-dialog";
 import { StatPodium } from "./stat-podium";
+import { LoadingText } from "@/components/ui/loading-text";
 
 /** The ranking named by `?tab=`, so it can be shared and survives "back". */
 function initialStat(): StatName {
@@ -164,7 +165,7 @@ export function StudentStats() {
               </div>
             ) : preparing ? (
               <p className="font-mono text-sm text-[var(--text-muted)]">
-                {t("stats.preparing")}
+                <LoadingText>{t("stats.preparing")}</LoadingText>
               </p>
             ) : (
               <>

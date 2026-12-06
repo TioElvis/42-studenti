@@ -6,6 +6,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { DialogContent } from "./dialog";
 import { Button } from "./button";
 import { useI18n } from "@/providers/i18n-provider";
+import { LoadingText } from "@/components/ui/loading-text";
 
 /** A styled confirmation dialog (replaces window.confirm for destructive actions). */
 export function ConfirmDialog({
@@ -49,7 +50,7 @@ export function ConfirmDialog({
             {cancelLabel ?? t("common.cancel")}
           </Button>
           <Button variant="primary" onClick={handleConfirm} disabled={busy}>
-            {busy ? t("common.wait") : confirmLabel ?? t("common.confirm")}
+            {busy ? <LoadingText>{t("common.wait")}</LoadingText> : confirmLabel ?? t("common.confirm")}
           </Button>
         </div>
       </DialogContent>
