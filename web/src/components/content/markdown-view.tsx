@@ -75,7 +75,13 @@ export function MarkdownView({ source, section }: { source: string; section: Con
       img({ src, alt }) {
         if (typeof src === "string" && src.startsWith(ownImages)) {
           // eslint-disable-next-line @next/next/no-img-element
-          return <img src={src} alt={alt ?? ""} loading="lazy" />;
+          return <img
+              src={src}
+              alt={alt ?? ""}
+              loading="lazy"
+              decoding="async"
+              style={{ aspectRatio: "16 / 9", width: "100%", objectFit: "contain" }}
+            />;
         }
         return <span className="text-[var(--text-muted)]">{alt}</span>;
       },
