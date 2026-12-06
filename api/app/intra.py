@@ -454,9 +454,12 @@ class EventsProvider:
             ) as client:
                 resp = await client.request(
                     "GET",
-                    f"/campus/{self._settings.forty_two_campus_id}/users",
+                    "/users",
                     params={
-                        "range[login]": f"{prefix},{prefix}~",
+                        # 42 ranges are string-ordered; "~" isn't accepted as an upper
+                        # bound but a run of "z" is. /campus/{id}/users ignores the range.
+                        "range[login]": f"{prefix},{prefix}{'z' * 12}",
+                        "filter[primary_campus_id]": str(self._settings.forty_two_campus_id),
                         "sort": "login",
                         "page[size]": str(max(limit, 1)),
                     },
