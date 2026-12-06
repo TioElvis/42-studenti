@@ -100,7 +100,10 @@ export function ProfileView({ login }: { login: string }) {
     }
   }
 
-  const blackhole = numericDate(profile?.intra.blackholed_at ?? null, lang);
+  // Only show the black hole card to students who actually fell into it.
+  const blackhole = profile?.intra.blackholed
+    ? numericDate(profile.intra.blackholed_at ?? null, lang)
+    : null;
 
   return (
     <section className="flex flex-col gap-4">
