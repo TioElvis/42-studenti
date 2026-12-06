@@ -29,12 +29,9 @@ export function StudentSearch() {
 
   const query = q.trim().length >= MIN ? q.trim() : "";
 
-  // Typeahead: a few suggestions (app students + 42 Roma students not on the
-  // app yet) shown under the input before Enter is pressed.
-  const [open, setOpen] = React.useState(false);
-  const [preview, setPreview] = React.useState<StudentPreview[]>([]);
-  const [active, setActive] = React.useState(-1);
-  const listId = React.useId();
+  // 42 Roma students who aren't on the app yet: listed under the app students
+  // (same cards) while a query is active.
+  const [extra, setExtra] = React.useState<StudentPreview[]>([]);
 
   // A new query always starts from the first page.
   React.useEffect(() => {
@@ -72,9 +69,8 @@ export function StudentSearch() {
   }, [query, page]);
 
   React.useEffect(() => {
-    setActive(-1);
     if (!query) {
-      setPreview([]);
+      setExtra([]);
       return;
     }
     const ctrl = new AbortController();
@@ -82,10 +78,10 @@ export function StudentSearch() {
       api
         .previewStudents(query, ctrl.signal)
         .then((r) => {
-          if (!ctrl.signal.aborted) setPreview(r);
+          if (!ctrl.signal.aborted) setExtra(r.filter((p) => !p.in_app));
         })
         .catch(() => {
-          if (!ctrl.signal.aborted) setPreview([]); // best effort: Enter still works
+          if (!ctrl.signal.aborted) setExtra([]); // best effort: Enter still works
         });
     }, 300);
     return () => {
@@ -94,32 +90,25 @@ export function StudentSearch() {
     };
   }, [query]);
 
-  const showPreview = open && preview.length > 0;
-
-  function go(login: string) {
-    setOpen(false);
-    router.push(`/u/${encodeURIComponent(login)}`);
-  }
-
   function onKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
-    if (e.key === "ArrowDown" && preview.length > 0) {
-      e.preventDefault();
-      setOpen(true);
-      setActive((i) => (i + 1) % preview.length);
-    } else if (e.key === "ArrowUp" && preview.length > 0) {
-      e.preventDefault();
-      setOpen(true);
-      setActive((i) => (i <= 0 ? preview.length - 1 : i - 1));
-    } else if (e.key === "Escape") {
-      setOpen(false);
-      setActive(-1);
-    } else if (e.key === "Enter") {
-      const picked = showPreview ? preview[active] : undefined;
-      const typed = q.trim();
-      if (picked) go(picked.login);
-      else if (typed) go(typed);
+    const typed = q.trim();
+    if (e.key === "Enter" && typed) {
+      router.push(`/u/${encodeURIComponent(typed)}`);
     }
   }
+
+  // App students first, then (on the first page) 42 Roma students not on the app.
+  const rows: StudentPreview[] = [
+    ...(data?.items.map((u) => ({
+      login: u.login,
+      display_name: u.display_name,
+      avatar_url: u.avatar_url,
+      in_app: true,
+    })) ?? []),
+    ...(page === 1 && query
+      ? extra.filter((p) => !data?.items.some((u) => u.login.toLowerCase() === p.login.toLowerCase()))
+      : []),
+  ];
 
   return (
     <section>
@@ -128,12 +117,7 @@ export function StudentSearch() {
       <Window className="retro-shadow">
         <WindowBar title={t("students.bar")} />
         <div className="p-4">
-          <div
-            className="relative"
-            onBlur={(e) => {
-              if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
-            }}
-          >
+          <div className="relative">
             <Search
               className="pointer-events-none absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
               aria-hidden
@@ -142,68 +126,12 @@ export function StudentSearch() {
               name="q"
               autoComplete="off"
               value={q}
-              onChange={(e) => {
-                setQ(e.target.value);
-                setOpen(true);
-              }}
-              onFocus={() => setOpen(true)}
+              onChange={(e) => setQ(e.target.value)}
               onKeyDown={onKeyDown}
-              role="combobox"
-              aria-expanded={showPreview}
-              aria-controls={listId}
-              aria-autocomplete="list"
-              aria-activedescendant={showPreview && active >= 0 ? `${listId}-${active}` : undefined}
               placeholder={t("students.placeholder")}
               aria-label={t("students.placeholder")}
               className="pl-8"
             />
-            {showPreview && (
-              <ul
-                id={listId}
-                role="listbox"
-                aria-label={t("students.suggestions")}
-                className="retro-shadow absolute inset-x-0 top-full z-20 mt-1 flex flex-col border border-[var(--border-subtle)] bg-[var(--surface-2)] rounded-[var(--radius-inner)]"
-              >
-                {preview.map((p, i) => (
-                  <li
-                    key={p.login}
-                    id={`${listId}-${i}`}
-                    role="option"
-                    aria-selected={i === active}
-                    onMouseDown={(e) => e.preventDefault()}
-                    onClick={() => go(p.login)}
-                    onMouseEnter={() => setActive(i)}
-                    className={cn(
-                      "flex cursor-pointer items-center gap-2.5 p-2",
-                      i === active && "bg-[var(--surface-sunken)]",
-                    )}
-                  >
-                    {p.in_app ? (
-                      <Avatar user={p} size={24} />
-                    ) : (
-                      <span
-                        className="grid h-6 w-6 shrink-0 place-items-center border border-dashed border-[var(--border-subtle)] font-mono text-[10px] text-[var(--text-muted)]"
-                        aria-hidden
-                      >
-                        {p.login.slice(0, 1).toUpperCase()}
-                      </span>
-                    )}
-                    <span className="min-w-0">
-                      <span className="block truncate font-mono text-sm font-bold">
-                        @{p.login}
-                      </span>
-                      {(p.display_name || !p.in_app) && (
-                        <span className="block truncate text-xs text-[var(--text-muted)]">
-                          {[p.display_name, p.in_app ? null : t("students.notInApp")]
-                            .filter(Boolean)
-                            .join(" · ")}
-                        </span>
-                      )}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
           </div>
           <p className="mt-2 font-mono text-[11px] text-[var(--text-muted)]">{t("students.hint")}</p>
 
@@ -218,7 +146,7 @@ export function StudentSearch() {
                 <Skeleton className="h-12 w-full" />
                 <Skeleton className="h-12 w-full" />
               </div>
-            ) : data && data.items.length === 0 ? (
+            ) : data && rows.length === 0 ? (
               <p className="font-mono text-sm text-[var(--text-muted)]">
                 {t("students.noResults")}
               </p>
@@ -227,8 +155,8 @@ export function StudentSearch() {
                 className={cn("flex flex-col gap-2 transition-opacity", loading && "opacity-60")}
                 aria-busy={loading}
               >
-                {data?.items.map((u) => (
-                  <li key={u.id}>
+                {rows.map((u) => (
+                  <li key={u.login}>
                     <Link
                       href={`/u/${u.login}`}
                       className="flex items-center gap-2.5 border border-[var(--border-subtle)] bg-[var(--surface-sunken)] p-2 transition-colors hover:bg-[var(--surface-2)] rounded-[var(--radius-inner)]"
@@ -238,9 +166,11 @@ export function StudentSearch() {
                         <span className="block truncate font-mono text-sm font-bold">
                           @{u.login}
                         </span>
-                        {u.display_name && (
+                        {(u.display_name || !u.in_app) && (
                           <span className="block truncate text-xs text-[var(--text-muted)]">
-                            {u.display_name}
+                            {[u.display_name, u.in_app ? null : t("students.notInApp")]
+                              .filter(Boolean)
+                              .join(" · ")}
                           </span>
                         )}
                       </span>
