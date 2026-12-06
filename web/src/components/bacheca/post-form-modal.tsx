@@ -177,10 +177,13 @@ export function PostFormModal({
           )}
 
           <div>
-            <label className="mb-1 block font-mono text-xs text-[var(--text-muted)]">
+            <label htmlFor="post-title" className="mb-1 block font-mono text-xs text-[var(--text-muted)]">
               {t("postForm.titleLabel")}
             </label>
             <Input
+              id="post-title"
+              name="title"
+              autoComplete="off"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               maxLength={140}
@@ -190,10 +193,13 @@ export function PostFormModal({
           </div>
 
           <div>
-            <label className="mb-1 block font-mono text-xs text-[var(--text-muted)]">
+            <label htmlFor="post-content" className="mb-1 block font-mono text-xs text-[var(--text-muted)]">
               {t("postForm.msgLabel")}
             </label>
             <Textarea
+              id="post-content"
+              name="content"
+              autoComplete="off"
               value={content}
               onChange={(e) => setContent(e.target.value)}
               maxLength={4000}
@@ -259,6 +265,8 @@ export function PostFormModal({
                 {options.map((opt, i) => (
                   <div key={i} className="flex items-center gap-2">
                     <Input
+                      name={`option-${i + 1}`}
+                      autoComplete="off"
                       value={opt}
                       onChange={(e) => updateOption(i, e.target.value)}
                       maxLength={120}
@@ -289,6 +297,7 @@ export function PostFormModal({
               <label className="mt-3 flex cursor-pointer items-center gap-2 font-mono text-xs">
                 <input
                   type="checkbox"
+                  name="pollMulti"
                   checked={pollMulti}
                   onChange={(e) => setPollMulti(e.target.checked)}
                   className="h-3.5 w-3.5 accent-[var(--primary)]"
@@ -345,6 +354,8 @@ export function PostFormModal({
                   </button>
                   {capMode === "custom" && (
                     <Input
+                      name="maxParticipants"
+                      autoComplete="off"
                       type="number"
                       min={Math.max(1, minParticipants)}
                       max={500}
@@ -365,6 +376,7 @@ export function PostFormModal({
                 <label className="mt-3 flex cursor-pointer items-center gap-2 font-mono text-xs">
                   <input
                     type="checkbox"
+                    name="participate"
                     checked={participate}
                     onChange={(e) => setParticipate(e.target.checked)}
                     className="h-3.5 w-3.5 accent-[var(--primary)]"

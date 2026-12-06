@@ -144,6 +144,8 @@ export function CommentList({
         )}
         <Textarea
           ref={textareaRef}
+          name="comment"
+          autoComplete="off"
           value={text}
           onChange={(e) => setText(e.target.value)}
           rows={2}

@@ -373,6 +373,8 @@ export function Feed() {
               aria-hidden
             />
             <Input
+              name="search"
+              autoComplete="off"
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}

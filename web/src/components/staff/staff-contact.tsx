@@ -85,10 +85,10 @@ export function StaffContact() {
           </div>
 
           <div>
-            <label className="mb-1 block font-mono text-xs text-[var(--text-muted)]">
+            <span id="staff-category" className="mb-1 block font-mono text-xs text-[var(--text-muted)]">
               {t("staff.categoryLabel")}
-            </label>
-            <div className="flex flex-wrap gap-2">
+            </span>
+            <div role="group" aria-labelledby="staff-category" className="flex flex-wrap gap-2">
               {CATS.map(({ id, icon: Icon, label }) => (
                 <button
                   key={id}
@@ -104,10 +104,13 @@ export function StaffContact() {
           </div>
 
           <div>
-            <label className="mb-1 block font-mono text-xs text-[var(--text-muted)]">
+            <label htmlFor="staff-subject" className="mb-1 block font-mono text-xs text-[var(--text-muted)]">
               {t("staff.subjectLabel")}
             </label>
             <Input
+              id="staff-subject"
+              name="subject"
+              autoComplete="off"
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
               maxLength={140}
@@ -116,10 +119,13 @@ export function StaffContact() {
           </div>
 
           <div>
-            <label className="mb-1 block font-mono text-xs text-[var(--text-muted)]">
+            <label htmlFor="staff-message" className="mb-1 block font-mono text-xs text-[var(--text-muted)]">
               {t("staff.messageLabel")}
             </label>
             <Textarea
+              id="staff-message"
+              name="message"
+              autoComplete="off"
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               rows={6}
@@ -130,10 +136,10 @@ export function StaffContact() {
           </div>
 
           <div>
-            <label className="mb-1 block font-mono text-xs text-[var(--text-muted)]">
+            <span id="staff-provider" className="mb-1 block font-mono text-xs text-[var(--text-muted)]">
               {t("staff.providerLabel")}
-            </label>
-            <div className="flex flex-wrap gap-2">
+            </span>
+            <div role="group" aria-labelledby="staff-provider" className="flex flex-wrap gap-2">
               {PROVIDERS.map(({ id, label }) => (
                 <button
                   key={id}

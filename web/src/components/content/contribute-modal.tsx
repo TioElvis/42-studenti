@@ -193,6 +193,7 @@ export function ContributeModal({
               </label>
               <select
                 id="contribute-folder"
+                name="folder"
                 value={folder}
                 onChange={(e) => setFolder(e.target.value)}
                 className="w-full border border-[var(--border)] bg-[var(--surface)] px-2 py-2 font-mono text-sm rounded-[var(--radius-input)]"
@@ -216,6 +217,8 @@ export function ContributeModal({
               </label>
               <Input
                 id="contribute-newfolder"
+                name="newFolder"
+                autoComplete="off"
                 value={newFolder}
                 onChange={(e) => setNewFolder(e.target.value)}
                 placeholder={t("contribute.newFolderPlaceholder")}
@@ -232,7 +235,7 @@ export function ContributeModal({
                 <label className="flex cursor-pointer items-center gap-2 border border-dashed border-[var(--border)] bg-[var(--surface)] px-3 py-3 font-mono text-xs hover:bg-[var(--surface-2)] rounded-[var(--radius-input)]">
                   <Upload className="h-4 w-4" />
                   <span className="truncate">{filename || t("contribute.fileLabel")}</span>
-                  <input type="file" onChange={onFile} className="sr-only" />
+                  <input type="file" name="file" onChange={onFile} className="sr-only" />
                 </label>
                 {maxUploadMb && (
                   <p className={note}>{t("contribute.maxSize", { max: maxUploadMb })}</p>
@@ -247,8 +250,11 @@ export function ContributeModal({
             )}
 
             <div>
-              <label className={label}>{t("contribute.messageLabel")}</label>
+              <label className={label} htmlFor="contribute-message">{t("contribute.messageLabel")}</label>
               <Input
+                id="contribute-message"
+                name="message"
+                autoComplete="off"
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 maxLength={200}
