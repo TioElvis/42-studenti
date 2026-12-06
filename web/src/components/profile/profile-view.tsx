@@ -239,12 +239,11 @@ export function ProfileView({ login }: { login: string }) {
 
           <Window className="retro-shadow">
             <WindowBar title={t("profile.activityTitle")} />
-            <div className="grid grid-cols-2 gap-2 p-4 sm:grid-cols-5">
+            <div className="grid grid-cols-2 gap-2 p-4 sm:grid-cols-4">
               <Stat label={t("profile.posts")} value={profile.activity.posts} />
               <Stat label={t("profile.daje")} value={profile.activity.daje_received} />
               <Stat label={t("profile.comments")} value={profile.activity.comments} />
               <Stat label={t("profile.rsvps")} value={profile.activity.rsvps} />
-              <Stat label={t("profile.logins")} value={profile.activity.logins} />
             </div>
           </Window>
         </>

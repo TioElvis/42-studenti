@@ -16,7 +16,7 @@ export function AttendeesDialog({
   postId,
   onOpenChange,
 }: {
-  postId: number | null;
+  postId: string | null;
   onOpenChange: (open: boolean) => void;
 }) {
   const { t } = useI18n();

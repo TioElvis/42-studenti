@@ -19,10 +19,10 @@ export function CommentList({
   onAdd,
   onDelete,
 }: {
-  postId: number;
+  postId: string;
   comments: Comment[];
   onAdd: (comment: Comment) => void;
-  onDelete: (commentId: number) => void;
+  onDelete: (commentId: string) => void;
 }) {
   const { t, lang } = useI18n();
   const [text, setText] = React.useState("");
@@ -54,7 +54,7 @@ export function CommentList({
     }
   }
 
-  async function remove(id: number) {
+  async function remove(id: string) {
     try {
       await api.deleteComment(id);
       onDelete(id);

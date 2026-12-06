@@ -41,5 +41,5 @@ export async function generateMetadata({
 export default async function PostPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!/^\d+$/.test(id)) notFound();
-  return <PostView key={id} postId={Number(id)} />;
+  return <PostView key={id} postId={id} />;
 }

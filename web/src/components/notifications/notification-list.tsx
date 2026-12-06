@@ -43,7 +43,7 @@ export function NotificationList({
 }) {
   const { t, lang } = useI18n();
   const [items, setItems] = React.useState<AppNotification[] | null>(null);
-  const [cursor, setCursor] = React.useState<number | null>(null);
+  const [cursor, setCursor] = React.useState<string | null>(null);
   const [loadingMore, setLoadingMore] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const clearedRef = React.useRef(false);

@@ -13,7 +13,7 @@ export function LikeButton({
   onChange,
   size = "md",
 }: {
-  postId: number;
+  postId: string;
   liked: boolean;
   count: number;
   onChange: (state: LikeState) => void;

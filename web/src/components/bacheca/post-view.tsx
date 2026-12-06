@@ -26,10 +26,10 @@ import { useGoBack } from "@/lib/use-go-back";
 import type { Comment, LikeState, PollOption, PostDetail, RsvpState } from "@/lib/types";
 
 /** A single post with its thread, on its own page (/post/<id>). */
-export function PostView({ postId }: { postId: number }) {
+export function PostView({ postId }: { postId: string }) {
   const router = useRouter();
   const goBack = useGoBack();
-  const [attendeesPostId, setAttendeesPostId] = React.useState<number | null>(null);
+  const [attendeesPostId, setAttendeesPostId] = React.useState<string | null>(null);
   const { user } = useAuth();
   const { t, lang } = useI18n();
   const [detail, setDetail] = React.useState<PostDetail | null>(null);
@@ -188,7 +188,7 @@ export function PostView({ postId }: { postId: number }) {
     });
   }
 
-  function handleDeleteComment(commentId: number) {
+  function handleDeleteComment(commentId: string) {
     if (!detail) return;
     setDetail({
       ...detail,

@@ -12,19 +12,20 @@ export type PostType = "post" | "sondaggio";
 export type PollMode = "attendance" | "options";
 
 export interface PollOption {
-  id: number;
+  id: string;
   text: string;
   vote_count: number;
   voted_by_me: boolean;
 }
 
 export interface PollState {
-  post_id: number;
+  post_id: string;
   options: PollOption[];
 }
 
 export interface UserPublic {
-  id: number;
+  /** Opaque UUID (not the 42 id). */
+  id: string;
   login: string;
   display_name: string | null;
   avatar_url: string | null;
@@ -34,24 +35,22 @@ export interface UserPublic {
 export type AvatarStyle = "male" | "female" | "surprise";
 
 export interface UserMe extends UserPublic {
-  email: string | null;
-  intra_id: number;
   has_funny_avatar: boolean;
 }
 
 export interface Comment {
-  id: number;
+  id: string;
   content: string;
   created_at: string;
   author: UserPublic;
   is_mine: boolean;
-  parent_id: number | null;
+  parent_id: string | null;
   /** Login of the user this comment replies to (for the @ref); null if none. */
   reply_to: string | null;
 }
 
 export interface Post {
-  id: number;
+  id: string;
   title: string | null;
   content: string;
   category: PostCategory;
@@ -78,7 +77,7 @@ export interface PostDetail extends Post {
 
 export interface PostPage {
   items: Post[];
-  next_cursor: number | null;
+  next_cursor: string | null;
 }
 
 export interface LikeState {
@@ -96,24 +95,24 @@ export interface RsvpState {
 export type RealtimeEvent =
   | { type: "post.created"; data: PostDetail }
   | { type: "post.updated"; data: PostDetail }
-  | { type: "post.deleted"; data: { id: number } }
-  | { type: "post.like"; data: { post_id: number; like_count: number } }
+  | { type: "post.deleted"; data: { id: string } }
+  | { type: "post.like"; data: { post_id: string; like_count: number } }
   | {
       type: "comment.created";
-      data: { post_id: number; comment_count: number; comment: Comment };
+      data: { post_id: string; comment_count: number; comment: Comment };
     }
   | {
       type: "comment.deleted";
-      data: { post_id: number; comment_id: number; comment_count: number };
+      data: { post_id: string; comment_id: string; comment_count: number };
     }
   | { type: "event.interest"; data: { event_id: number; interest_count: number } }
   | {
       type: "post.rsvp";
-      data: { post_id: number; rsvp_count: number; rsvp_full: boolean };
+      data: { post_id: string; rsvp_count: number; rsvp_full: boolean };
     }
   | {
       type: "post.poll_vote";
-      data: { post_id: number; options: { id: number; vote_count: number }[] };
+      data: { post_id: string; options: { id: string; vote_count: number }[] };
     };
 
 export interface EventItem {
@@ -229,7 +228,6 @@ export interface ActivityStats {
   comments: number;
   daje_received: number;
   rsvps: number;
-  logins: number;
 }
 
 export interface ProjectInfo {
@@ -255,17 +253,17 @@ export interface Intra42Info {
 export type NotificationKind = "post" | "comment" | "reply" | "follow";
 
 export interface AppNotification {
-  id: number;
+  id: string;
   type: NotificationKind;
   actor: UserPublic;
-  post_id: number | null;
+  post_id: string | null;
   is_read: boolean;
   created_at: string;
 }
 
 export interface NotificationPage {
   items: AppNotification[];
-  next_cursor: number | null;
+  next_cursor: string | null;
   unread: number;
 }
 

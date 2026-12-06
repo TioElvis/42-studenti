@@ -43,13 +43,13 @@ export function Feed() {
   const [q, setQ] = React.useState(restored?.q ?? "");
   const [loading, setLoading] = React.useState(!restored);
   const [loadingMore, setLoadingMore] = React.useState(false);
-  const [cursor, setCursor] = React.useState<number | null>(restored?.cursor ?? null);
+  const [cursor, setCursor] = React.useState<string | null>(restored?.cursor ?? null);
   const [hasMore, setHasMore] = React.useState(restored?.hasMore ?? false);
   const [error, setError] = React.useState<string | null>(null);
 
   const [formOpen, setFormOpen] = React.useState(false);
   const [editing, setEditing] = React.useState<Post | null>(null);
-  const [attendeesPostId, setAttendeesPostId] = React.useState<number | null>(null);
+  const [attendeesPostId, setAttendeesPostId] = React.useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = React.useState<Post | null>(null);
   const [filtersOpen, setFiltersOpen] = React.useState(false);
   const filtering = categories.size > 0 || sondaggiOnly;
@@ -126,7 +126,7 @@ export function Feed() {
     return () => cancelAnimationFrame(id);
   }, [restored]);
 
-  function openPost(id: number) {
+  function openPost(id: string) {
     if (user) {
       saveFeed({
         userId: user.id,
@@ -182,7 +182,7 @@ export function Feed() {
     return () => observer.disconnect();
   }, [loadMore]);
 
-  function patchPost(id: number, patch: PostPatch) {
+  function patchPost(id: string, patch: PostPatch) {
     setPosts((prev) => prev.map((p) => (p.id === id ? { ...p, ...patch } : p)));
   }
 

@@ -8,7 +8,7 @@ import { SITE_URL } from "@/lib/site";
 import { useI18n } from "@/providers/i18n-provider";
 
 /** Shares the post page `/post/<id>` (native share sheet, else clipboard). */
-export function ShareButton({ postId, size = "sm" }: { postId: number; size?: "sm" | "md" }) {
+export function ShareButton({ postId, size = "sm" }: { postId: string; size?: "sm" | "md" }) {
   const { t } = useI18n();
   const [copied, setCopied] = React.useState(false);
   const timer = React.useRef<ReturnType<typeof setTimeout> | null>(null);

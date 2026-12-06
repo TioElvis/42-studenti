@@ -113,7 +113,7 @@ export const api = {
       categories?: PostCategory[];
       postType?: PostType;
       q?: string;
-      cursor?: number | null;
+      cursor?: string | null;
       limit?: number;
     } = {},
   ) => {
@@ -127,7 +127,7 @@ export const api = {
     const qs = p.toString();
     return request<PostPage>(`/posts${qs ? `?${qs}` : ""}`);
   },
-  getPost: (id: number) => request<PostDetail>(`/posts/${id}`),
+  getPost: (id: string) => request<PostDetail>(`/posts/${id}`),
   createPost: (body: {
     title?: string | null;
     content: string;
@@ -140,7 +140,7 @@ export const api = {
     participate?: boolean;
   }) => request<PostDetail>("/posts", { method: "POST", body: JSON.stringify(body) }),
   updatePost: (
-    id: number,
+    id: string,
     body: {
       title?: string | null;
       content?: string;
@@ -148,22 +148,22 @@ export const api = {
       max_participants?: number | null;
     },
   ) => request<PostDetail>(`/posts/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
-  deletePost: (id: number) => request<void>(`/posts/${id}`, { method: "DELETE" }),
-  toggleLike: (id: number) => request<LikeState>(`/posts/${id}/like`, { method: "POST" }),
-  toggleRsvp: (id: number) => request<RsvpState>(`/posts/${id}/rsvp`, { method: "POST" }),
-  listAttendees: (id: number) => request<UserPublic[]>(`/posts/${id}/attendees`),
-  votePoll: (postId: number, optionId: number) =>
+  deletePost: (id: string) => request<void>(`/posts/${id}`, { method: "DELETE" }),
+  toggleLike: (id: string) => request<LikeState>(`/posts/${id}/like`, { method: "POST" }),
+  toggleRsvp: (id: string) => request<RsvpState>(`/posts/${id}/rsvp`, { method: "POST" }),
+  listAttendees: (id: string) => request<UserPublic[]>(`/posts/${id}/attendees`),
+  votePoll: (postId: string, optionId: string) =>
     request<PollState>(`/posts/${postId}/poll/vote`, {
       method: "POST",
       body: JSON.stringify({ option_id: optionId }),
     }),
 
-  addComment: (postId: number, content: string, parentId?: number | null) =>
+  addComment: (postId: string, content: string, parentId?: string | null) =>
     request<Comment>(`/posts/${postId}/comments`, {
       method: "POST",
       body: JSON.stringify({ content, parent_id: parentId ?? null }),
     }),
-  deleteComment: (commentId: number) =>
+  deleteComment: (commentId: string) =>
     request<void>(`/comments/${commentId}`, { method: "DELETE" }),
 
   listEvents: () => request<EventItem[]>("/events"),
@@ -201,7 +201,7 @@ export const api = {
     request<void>(`/users/${encodeURIComponent(login)}/follow`, { method: "DELETE" }),
 
   listNotifications: (
-    opts: { cursor?: number | null; filter?: NotificationFilter; limit?: number } = {},
+    opts: { cursor?: string | null; filter?: NotificationFilter; limit?: number } = {},
   ) => {
     const p = new URLSearchParams();
     if (opts.limit != null) p.set("limit", String(opts.limit));

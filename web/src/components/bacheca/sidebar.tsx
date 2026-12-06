@@ -21,7 +21,7 @@ export function Sidebar({
 }: {
   className?: string;
   /** Opens a post's page (the Feed saves its state first). */
-  onOpenPost?: (postId: number) => void;
+  onOpenPost?: (postId: string) => void;
   /** Activates the Sondaggi filter on the Bacheca (owned by the Feed). */
   onShowSondaggi?: () => void;
 }) {
@@ -39,7 +39,7 @@ function CommunityEvents({
   onOpenPost,
   onShowSondaggi,
 }: {
-  onOpenPost?: (postId: number) => void;
+  onOpenPost?: (postId: string) => void;
   onShowSondaggi?: () => void;
 }) {
   const { t } = useI18n();

@@ -7,9 +7,9 @@ import type { UserPublic } from "@/lib/types";
 
 /*
  * Avatar fallback chain:
- *   1. the real 42 photo (user.avatar_url), when it loads;
- *   2. a deterministic "funny" DiceBear avatar (same user -> same picture) if
- *      that image fails (e.g. the 42 CDN returns 403 on a hotlink);
+ *   1. the funny picture the student picked (user.avatar_url), when it loads
+ *      (the 42 photo is never stored nor shown);
+ *   2. a deterministic "funny" DiceBear avatar (same user -> same picture);
  *   3. the user's initials if even that can't be reached.
  */
 

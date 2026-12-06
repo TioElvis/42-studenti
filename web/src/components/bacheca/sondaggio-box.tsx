@@ -21,9 +21,9 @@ export function SondaggioBox({
   onOpenAttendees,
 }: {
   post: Post;
-  onRsvpChange: (postId: number, state: RsvpState) => void;
-  onPollChange: (postId: number, options: PollOption[]) => void;
-  onOpenAttendees: (postId: number) => void;
+  onRsvpChange: (postId: string, state: RsvpState) => void;
+  onPollChange: (postId: string, options: PollOption[]) => void;
+  onOpenAttendees: (postId: string) => void;
 }) {
   const { t } = useI18n();
   return (
@@ -55,8 +55,8 @@ function AttendanceControls({
   onOpenAttendees,
 }: {
   post: Post;
-  onRsvpChange: (postId: number, state: RsvpState) => void;
-  onOpenAttendees: (postId: number) => void;
+  onRsvpChange: (postId: string, state: RsvpState) => void;
+  onOpenAttendees: (postId: string) => void;
 }) {
   const { t } = useI18n();
   const [busy, setBusy] = React.useState(false);
@@ -140,7 +140,7 @@ function OptionsPoll({
   onPollChange,
 }: {
   post: Post;
-  onPollChange: (postId: number, options: PollOption[]) => void;
+  onPollChange: (postId: string, options: PollOption[]) => void;
 }) {
   const { t } = useI18n();
   const [busy, setBusy] = React.useState(false);
@@ -148,7 +148,7 @@ function OptionsPoll({
 
   const total = post.poll_options.reduce((sum, o) => sum + o.vote_count, 0);
 
-  async function vote(e: React.MouseEvent, optionId: number) {
+  async function vote(e: React.MouseEvent, optionId: string) {
     e.stopPropagation();
     if (busy) return;
     setBusy(true);
