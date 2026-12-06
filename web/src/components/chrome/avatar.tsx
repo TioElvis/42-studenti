@@ -74,6 +74,7 @@ export function Avatar({
         alt={user.login}
         style={dim}
         loading="lazy"
+        referrerPolicy="no-referrer"
         onError={() => setIdx((i) => i + 1)}
         className={cn(
           "object-cover border border-[var(--border)] bg-[var(--surface-2)] rounded-[var(--radius-avatar)]",
