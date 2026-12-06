@@ -138,6 +138,14 @@ export interface EventAttendee {
 }
 
 /** One page of the Studenti directory. */
+/** A search suggestion: an app student, or someone only on the 42 Intra. */
+export interface StudentPreview {
+  login: string;
+  display_name: string | null;
+  avatar_url: string | null;
+  in_app: boolean;
+}
+
 export interface StudentPage {
   items: UserPublic[];
   total: number;

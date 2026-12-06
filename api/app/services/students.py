@@ -7,18 +7,20 @@ who isn't in the app yet, the frontend jumps to their exact login via the
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
+from typing import Protocol
 
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from ..intra import IntraLoginHit
 from ..models.comment import Comment
 from ..models.follow import Follow
 from ..models.like import PostLike
 from ..models.post import Post
 from ..models.user import User
 from ..schemas.stats import Standing, StatRow
-from ..schemas.user import StudentPage, UserPublic
+from ..schemas.user import StudentPage, StudentPreviewItem, UserPublic
 
 MIN_QUERY = 2
 
@@ -42,6 +44,41 @@ async def search(session: AsyncSession, *, q: str, limit: int) -> list[UserPubli
         .limit(limit)
     )
     return [UserPublic.model_validate(u) for u in rows.scalars().all()]
+
+
+PREVIEW_LIMIT = 6
+
+
+class _LoginSearch(Protocol):
+    async def search_logins(self, prefix: str, limit: int = ...) -> Sequence[IntraLoginHit]: ...
+
+
+async def preview(
+    session: AsyncSession, intra: _LoginSearch, *, q: str, limit: int = PREVIEW_LIMIT
+) -> list[StudentPreviewItem]:
+    """A few suggestions while typing: app students first, then 42 Roma students
+    who aren't on the app yet (deduplicated by login)."""
+    q = q.strip()
+    if len(q) < MIN_QUERY:
+        return []
+    items = [
+        StudentPreviewItem(
+            login=u.login, display_name=u.display_name, avatar_url=u.avatar_url, in_app=True
+        )
+        for u in await search(session, q=q, limit=limit)
+    ]
+    if len(items) < limit:
+        seen = {i.login.lower() for i in items}
+        for hit in await intra.search_logins(q, limit):
+            if hit.login.lower() in seen:
+                continue
+            seen.add(hit.login.lower())
+            items.append(
+                StudentPreviewItem(login=hit.login, display_name=hit.display_name, in_app=False)
+            )
+            if len(items) >= limit:
+                break
+    return items
 
 
 def _like_filter(q: str):

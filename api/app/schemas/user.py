@@ -21,6 +21,15 @@ class UserPublic(BaseModel):
     campus: str | None = None
 
 
+class StudentPreviewItem(BaseModel):
+    """A search suggestion: an app student, or someone only on the 42 Intra."""
+
+    login: str
+    display_name: str | None = None
+    avatar_url: str | None = None
+    in_app: bool
+
+
 class UserMe(UserPublic):
     """The authenticated user's own profile ."""
 

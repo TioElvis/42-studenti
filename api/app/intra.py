@@ -39,6 +39,14 @@ class ProjectInfo:
     validated: bool | None
 
 
+@dataclass(frozen=True)
+class IntraLoginHit:
+    """One login-prefix match on the 42 Intra (campus-scoped)."""
+
+    login: str
+    display_name: str | None
+
+
 # 42 logins are lowercase letters, digits and dashes: never interpolate anything else in a path.
 _LOGIN_RE = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")
 
@@ -73,6 +81,10 @@ _FAR_FUTURE = datetime.max.replace(tzinfo=timezone.utc)
 
 # Cap the per-login profile cache so it can't grow without bound.
 _PROFILE_CACHE_MAX = 512
+
+# Login-prefix previews: short cache, bounded, so typing can't burn the 42 quota.
+_SEARCH_CACHE_MAX = 256
+_SEARCH_CACHE_TTL = 60.0
 
 # Attendee lists: 100 per page, at most 5 pages (500 names) per event.
 _ATTENDEES_PAGE = 100
@@ -268,6 +280,8 @@ class EventsProvider:
         self._profile_lock = asyncio.Lock()
         # Per-event attendee cache (registrations change slowly; one 42 call each).
         self._attendee_cache: dict[int, tuple[float, list[EventAttendee]]] = {}
+        # Per-prefix login search cache (one 42 call each).
+        self._search_cache: dict[str, tuple[float, list[IntraLoginHit]]] = {}
 
     def _credentials_present(self) -> bool:
         return bool(self._settings.forty_two_uid and self._settings.forty_two_secret)
@@ -419,6 +433,52 @@ class EventsProvider:
         except FortyTwoAPIError:
             return None
         return int(event.nbr_subscribers or 0)
+
+    async def search_logins(self, prefix: str, limit: int = 6) -> list[IntraLoginHit]:
+        """Logins on our campus starting with ``prefix`` (lowercased), best effort.
+
+        Returns ``[]`` if the prefix isn't a valid login prefix, credentials are
+        missing or 42 is unreachable: this feeds an optional preview, so it must
+        never break the search. Cached for ``_SEARCH_CACHE_TTL`` seconds.
+        """
+        prefix = prefix.strip().lower()
+        if len(prefix) < 2 or not _LOGIN_RE.fullmatch(prefix) or not self._credentials_present():
+            return []
+        now = time.monotonic()
+        hit = self._search_cache.get(prefix)
+        if hit and now - hit[0] < _SEARCH_CACHE_TTL:
+            return hit[1][:limit]
+        try:
+            async with AsyncClient(
+                self._settings.forty_two_uid, self._settings.forty_two_secret
+            ) as client:
+                resp = await client.request(
+                    "GET",
+                    f"/campus/{self._settings.forty_two_campus_id}/users",
+                    params={
+                        "range[login]": f"{prefix},{prefix}~",
+                        "sort": "login",
+                        "page[size]": str(max(limit, 1)),
+                    },
+                )
+                rows = resp.json()
+        except FortyTwoAPIError:
+            return []
+        out: list[IntraLoginHit] = []
+        if isinstance(rows, list):
+            for u in rows:
+                login = u.get("login") if isinstance(u, dict) else None
+                if isinstance(login, str) and login:
+                    out.append(
+                        IntraLoginHit(
+                            login=login,
+                            display_name=u.get("displayname") or u.get("usual_full_name"),
+                        )
+                    )
+        if len(self._search_cache) >= _SEARCH_CACHE_MAX and prefix not in self._search_cache:
+            self._search_cache.pop(next(iter(self._search_cache)))
+        self._search_cache[prefix] = (now, out)
+        return out[:limit]
 
     async def user_profile(self, login: str) -> IntraUserInfo:
         """A student's live 42 profile, cached per login.

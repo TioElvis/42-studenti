@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Query, Response
 
-from ..deps import CurrentUser, IntraStatsDep, LimitSearch, SessionDep, SettingsDep
+from ..deps import CurrentUser, EventsProviderDep, IntraStatsDep, LimitSearch, SessionDep, SettingsDep
 from ..schemas.stats import StatsOut
-from ..schemas.user import StudentPage, UserPublic
+from ..schemas.user import StudentPage, StudentPreviewItem, UserPublic
 from ..services import students as students_service
 
 router = APIRouter(prefix="/students", tags=["students"])
@@ -41,6 +41,23 @@ async def students_page(
     result = await students_service.list_page(session, q=q, page=page, page_size=page_size)
     response.headers["Cache-Control"] = f"private, max-age={settings.http_cache_seconds}"
     return result
+
+
+@router.get(
+    "/preview", response_model=list[StudentPreviewItem], dependencies=[Depends(LimitSearch)]
+)
+async def students_preview(
+    user: CurrentUser,
+    session: SessionDep,
+    intra: EventsProviderDep,
+    response: Response,
+    q: str = Query("", max_length=64),
+) -> list[StudentPreviewItem]:
+    """A few suggestions while typing: app students plus 42 Roma students not on
+    the app yet (min 2 chars; else empty)."""
+    results = await students_service.preview(session, intra, q=q)
+    response.headers["Cache-Control"] = "private, max-age=30"
+    return results
 
 
 @router.get("/stats", response_model=StatsOut)

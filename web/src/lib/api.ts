@@ -16,6 +16,7 @@ import type {
   ContentSection,
   EventAttendee,
   StudentPage,
+  StudentPreview,
   StudentStats,
   ContributeResult,
   GithubStatus,
@@ -191,6 +192,8 @@ export const api = {
     request<StudentPage>(
       `/students/page?q=${encodeURIComponent(q)}&page=${page}&page_size=${pageSize}`,
     ),
+  previewStudents: (q: string, signal?: AbortSignal) =>
+    request<StudentPreview[]>(`/students/preview?q=${encodeURIComponent(q)}`, { signal }),
   studentStats: () => request<StudentStats>("/students/stats", { cache: "no-store" }),
   searchStudents: (q: string) =>
     request<UserPublic[]>(`/students?q=${encodeURIComponent(q)}`),

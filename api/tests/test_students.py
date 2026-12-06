@@ -77,3 +77,38 @@ async def test_page_endpoint(client):
     assert body["total"] == 2 and body["pages"] == 2 and body["page"] == 2
     assert [u["login"] for u in body["items"]] == ["bob"]
     assert (await client.get("/students/page?page_size=500")).status_code == 422
+
+
+class _FakeIntra:
+    def __init__(self, hits):
+        self.hits = hits
+        self.calls: list[str] = []
+
+    async def search_logins(self, prefix: str, limit: int = 6):
+        self.calls.append(prefix)
+        return self.hits
+
+
+async def test_preview_merges_app_and_intra_without_duplicates(engine, users):
+    from app.intra import IntraLoginHit
+
+    intra = _FakeIntra([IntraLoginHit("alice", "Alice"), IntraLoginHit("alicia", "Alicia R.")])
+    async with get_sessionmaker()() as s:
+        res = await students_svc.preview(s, intra, q="ali")
+    assert [(r.login, r.in_app) for r in res] == [("alice", True), ("alicia", False)]
+
+
+async def test_preview_short_query_skips_intra(engine, users):
+    intra = _FakeIntra([])
+    async with get_sessionmaker()() as s:
+        assert await students_svc.preview(s, intra, q="a") == []
+    assert intra.calls == []
+
+
+async def test_preview_respects_limit(engine, users):
+    from app.intra import IntraLoginHit
+
+    intra = _FakeIntra([IntraLoginHit(f"zed{i}", None) for i in range(10)])
+    async with get_sessionmaker()() as s:
+        res = await students_svc.preview(s, intra, q="ze", limit=4)
+    assert len(res) == 4 and not any(r.in_app for r in res)
