@@ -4,6 +4,9 @@ import { notFound } from "next/navigation";
 import { PostView } from "@/components/bacheca/post-view";
 import { OG_IMAGES, SITE_URL } from "@/lib/site";
 
+/** Post ids are UUIDs: anything else is a dead link, no need to ask the API. */
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /**
  * A shared post link gets its own preview text. Posts are login-only, so nothing
  * about the post itself is exposed: just a generic card.
@@ -14,7 +17,7 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
-  if (!/^\d+$/.test(id)) return {};
+  if (!UUID_RE.test(id)) return {};
 
   const title = "Un messaggio su 42 Studenti (non ufficiale)";
   const description =
@@ -40,6 +43,6 @@ export async function generateMetadata({
 
 export default async function PostPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  if (!/^\d+$/.test(id)) notFound();
+  if (!UUID_RE.test(id)) notFound();
   return <PostView key={id} postId={id} />;
 }
