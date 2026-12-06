@@ -130,7 +130,10 @@ export function SettingsPanel() {
         })}
       </div>
 
-      <InstallSection />
+      {/* Phone-only: installing to the home screen makes no sense on desktop. */}
+      <div className="desktop:hidden">
+        <InstallSection />
+      </div>
     </>
   );
 }
